@@ -1,6 +1,6 @@
 # Seed Journey
 
-Seed Journey is a colorful 2D nature adventure made with HTML5, CSS, and the Canvas API. The project is planned as five levels across twenty development phases. This initial phase sets up the responsive animated title screen and the foundation for future gameplay.
+Seed Journey is a colorful 2D nature adventure made with HTML5, CSS, and the Canvas API. The project is planned as five levels across twenty development phases. Phase 2 organizes the existing responsive title screen and animation loop into clear configuration, input, rendering, and game-state sections.
 
 ## Run locally
 
@@ -25,4 +25,4 @@ seed-journey/
 └── style.css
 ```
 
-The scenery is drawn in Canvas and animated with `requestAnimationFrame`. The JavaScript defines menu, playing, paused, game-over, and level-complete states without creating levels or adding gameplay before those phases are developed.
+The scenery is drawn in Canvas and animated with `requestAnimationFrame`. The JavaScript keeps configuration, input, rendering, and game-state logic separate. Player behavior, seeds, playable levels, physics, and collision are reserved for later phases; this phase does not add unfinished gameplay systems.

@@ -1,6 +1,15 @@
 (() => {
   "use strict";
 
+  // Game configuration
+  const GAME_CONFIG = Object.freeze({
+    canvasSelector: "#landscape",
+    reducedMotionQuery: "(prefers-reduced-motion: reduce)",
+    maxPixelRatio: 2,
+    maxFrameDelta: 50,
+  });
+
+  // Game state
   const GAME_STATE = Object.freeze({
     MENU: "MENU",
     PLAYING: "PLAYING",
@@ -9,7 +18,8 @@
     LEVEL_COMPLETE: "LEVEL_COMPLETE",
   });
 
-  const canvas = document.querySelector("#landscape");
+  // Shared UI and runtime state
+  const canvas = document.querySelector(GAME_CONFIG.canvasSelector);
   const context = canvas.getContext("2d");
   const welcomeCard = document.querySelector("#welcome-card");
   const gameMessage = document.querySelector("#game-message");
@@ -18,8 +28,8 @@
   const messageCopy = document.querySelector("#message-copy");
   const controlsHint = document.querySelector("#controls-hint");
   const menuButton = document.querySelector("#menu-button");
+  const reducedMotion = window.matchMedia(GAME_CONFIG.reducedMotionQuery);
   const pressedKeys = new Set();
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   let gameState = GAME_STATE.MENU;
   let width = 0;
@@ -28,15 +38,17 @@
   let lastFrameTime = 0;
   let elapsedTime = 0;
 
+  // Level and world scenery data
   const clouds = [
     { x: 0.13, y: 0.2, size: 0.92, speed: 0.012 },
     { x: 0.52, y: 0.12, size: 0.68, speed: 0.008 },
     { x: 0.83, y: 0.25, size: 0.8, speed: 0.01 },
   ];
 
+  // Rendering and canvas sizing
   function resizeCanvas() {
     const bounds = canvas.getBoundingClientRect();
-    pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    pixelRatio = Math.min(window.devicePixelRatio || 1, GAME_CONFIG.maxPixelRatio);
     width = bounds.width;
     height = bounds.height;
     canvas.width = Math.round(width * pixelRatio);
@@ -260,49 +272,50 @@
 
   function frame(timestamp) {
     if (lastFrameTime !== 0 && !reducedMotion.matches) {
-      elapsedTime += Math.min(timestamp - lastFrameTime, 50) / 1000;
+      elapsedTime += Math.min(timestamp - lastFrameTime, GAME_CONFIG.maxFrameDelta) / 1000;
     }
     lastFrameTime = timestamp;
     drawLandscape(elapsedTime);
     window.requestAnimationFrame(frame);
   }
 
-  document.querySelector("#start-button").addEventListener("click", () => {
-    updateGameState(GAME_STATE.PLAYING);
-  });
+  // Input
+  function bindInput() {
+    document.querySelector("#start-button").addEventListener("click", () => {
+      updateGameState(GAME_STATE.PLAYING);
+    });
 
-  menuButton.addEventListener("click", () => {
-    updateGameState(GAME_STATE.MENU);
-  });
+    menuButton.addEventListener("click", () => {
+      updateGameState(GAME_STATE.MENU);
+    });
 
-  window.addEventListener("keydown", (event) => {
-    const key = event.key.toLowerCase();
-    pressedKeys.add(key);
+    window.addEventListener("keydown", (event) => {
+      const key = event.key.toLowerCase();
+      pressedKeys.add(key);
 
-    if (key === "escape" || key === "p") {
-      if (gameState === GAME_STATE.PLAYING) {
-        updateGameState(GAME_STATE.PAUSED);
-      } else if (gameState === GAME_STATE.PAUSED) {
-        updateGameState(GAME_STATE.PLAYING);
+      if (key === "escape" || key === "p") {
+        if (gameState === GAME_STATE.PLAYING) {
+          updateGameState(GAME_STATE.PAUSED);
+        } else if (gameState === GAME_STATE.PAUSED) {
+          updateGameState(GAME_STATE.PLAYING);
+        }
       }
-    }
 
-    if (["arrowleft", "arrowright", "arrowup", "arrowdown", " "].includes(key)) {
-      event.preventDefault();
-    }
-  });
+      if (["arrowleft", "arrowright", "arrowup", "arrowdown", " "].includes(key)) {
+        event.preventDefault();
+      }
+    });
 
-  window.addEventListener("keyup", (event) => {
-    pressedKeys.delete(event.key.toLowerCase());
-  });
+    window.addEventListener("keyup", (event) => {
+      pressedKeys.delete(event.key.toLowerCase());
+    });
 
-  window.addEventListener("blur", () => pressedKeys.clear());
-  window.addEventListener("resize", resizeCanvas);
+    window.addEventListener("blur", () => pressedKeys.clear());
+    window.addEventListener("resize", resizeCanvas);
+  }
 
-  void pressedKeys;
-  void GAME_STATE.GAME_OVER;
-  void GAME_STATE.LEVEL_COMPLETE;
-
+  // Initialization
+  bindInput();
   resizeCanvas();
   updateGameState(GAME_STATE.MENU);
   window.requestAnimationFrame(frame);
