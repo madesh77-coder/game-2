@@ -350,8 +350,8 @@
     return segments;
   }
 
-  function groundSegmentAt(x) {
-    return getGroundSegments().find(([start, end]) => x >= start && x <= end) || null;
+  function groundSegmentAt(x, tolerance = 0) {
+    return getGroundSegments().find(([start, end]) => x + tolerance >= start && x - tolerance <= end) || null;
   }
 
   function getRockRects() {
@@ -403,6 +403,8 @@
   }
 
   function updatePlayer(deltaSeconds) {
+    const wasOnGround = player.onGround;
+    const preRideX = player.x;
     if (player.ridingPlatformId) {
       const riddenPlatform = platformItems.find((platform) => platform.id === player.ridingPlatformId && platform.active);
       if (riddenPlatform) {
@@ -462,17 +464,23 @@
     const horizontalDelta = player.velocityX * deltaSeconds;
     player.x = clamp(player.x + horizontalDelta, PLAYER_CONFIG.width / 2, camera.worldWidth - PLAYER_CONFIG.width / 2);
 
+    const halfWidth = PLAYER_CONFIG.width / 2;
     const horizontalRect = getPlayerRect();
     getSolidObjects().forEach((solid) => {
       if (!rectsOverlap(horizontalRect, solid)) return;
-      if (horizontalDelta > 0 && previousX + PLAYER_CONFIG.width / 2 <= solid.x) {
-        player.x = solid.x - PLAYER_CONFIG.width / 2;
+      if (preRideX + halfWidth <= solid.x || (horizontalDelta > 0 && previousX + halfWidth <= solid.x)) {
+        player.x = solid.x - halfWidth;
         player.velocityX = 0;
-      } else if (horizontalDelta < 0 && previousX - PLAYER_CONFIG.width / 2 >= solid.x + solid.width) {
-        player.x = solid.x + solid.width + PLAYER_CONFIG.width / 2;
+      } else if (preRideX - halfWidth >= solid.x + solid.width || (horizontalDelta < 0 && previousX - halfWidth >= solid.x + solid.width)) {
+        player.x = solid.x + solid.width + halfWidth;
+        player.velocityX = 0;
+      } else {
+        const pushLeft = (player.x + halfWidth) - solid.x;
+        const pushRight = (solid.x + solid.width) - (player.x - halfWidth);
+        player.x = pushLeft <= pushRight ? solid.x - halfWidth : solid.x + solid.width + halfWidth;
         player.velocityX = 0;
       }
-      horizontalRect.x = player.x - PLAYER_CONFIG.width / 2;
+      horizontalRect.x = player.x - halfWidth;
     });
 
     player.y += player.velocityY * deltaSeconds;
@@ -482,7 +490,8 @@
     getSolidObjects().forEach((solid) => {
       if (verticalRect.x >= solid.x + solid.width || verticalRect.x + verticalRect.width <= solid.x) return;
       const nextBottom = player.y + PLAYER_CONFIG.height;
-      if (player.velocityY >= 0 && previousBottom <= solid.y && nextBottom >= solid.y) {
+      const topTolerance = solid.type === "platform" ? Math.max(5, Math.abs(solid.deltaY) + 3) : 2;
+      if (player.velocityY >= 0 && previousBottom <= solid.y + topTolerance && nextBottom >= solid.y) {
         player.y = solid.y - PLAYER_CONFIG.height;
         player.velocityY = 0;
         player.ridingPlatformId = solid.type === "platform" ? solid.id : null;
@@ -494,16 +503,19 @@
       verticalRect.y = player.y;
     });
 
-    const ground = groundSegmentAt(player.x);
+    const ground = groundSegmentAt(player.x, 5);
     if (!landed && ground && player.velocityY >= 0) {
       const surfaceY = groundYAt(player.x);
-      if (previousBottom <= surfaceY + 1 && player.y + PLAYER_CONFIG.height >= surfaceY) {
+      const nextBottom = player.y + PLAYER_CONFIG.height;
+      const slopeSnap = wasOnGround && !player.ridingPlatformId && Math.abs(nextBottom - surfaceY) <= 6;
+      if (slopeSnap || (previousBottom <= surfaceY + 3 && nextBottom >= surfaceY)) {
         player.y = surfaceY - PLAYER_CONFIG.height;
         player.velocityY = 0;
         player.ridingPlatformId = null;
         landed = true;
       }
     }
+    if (!landed) player.ridingPlatformId = null;
     player.onGround = landed;
 
     if (player.onGround && Math.abs(player.velocityX) > 5) {
