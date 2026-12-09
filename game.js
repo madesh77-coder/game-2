@@ -416,19 +416,21 @@
     const movingLeft = pressedKeys.has("arrowleft") || pressedKeys.has("a") || pressedKeys.has("left");
     const movingRight = pressedKeys.has("arrowright") || pressedKeys.has("d") || pressedKeys.has("right");
     const direction = Number(movingRight) - Number(movingLeft);
-    const targetVelocity = direction * PLAYER_CONFIG.moveSpeed;
+    const windDirection = getWindDirection();
+    const windBias = activeLevel.wind
+      ? windDirection * activeLevel.wind.intensity * (player.onGround ? 0.22 : 1.35)
+      : 0;
+    const targetVelocity = clamp(
+      direction * PLAYER_CONFIG.moveSpeed + windBias,
+      -PLAYER_CONFIG.moveSpeed * 1.15,
+      PLAYER_CONFIG.moveSpeed * 1.15,
+    );
     const acceleration = player.onGround
       ? PLAYER_CONFIG.groundAcceleration
       : PLAYER_CONFIG.airAcceleration;
 
     player.velocityX = approach(player.velocityX, targetVelocity, acceleration * deltaSeconds);
     if (direction !== 0) player.facing = direction;
-    if (activeLevel.wind) {
-      const windDirection = getWindDirection();
-      const windScale = player.onGround ? 0.28 : 1;
-      player.velocityX += windDirection * activeLevel.wind.intensity * windScale * deltaSeconds;
-      player.velocityX = clamp(player.velocityX, -PLAYER_CONFIG.moveSpeed, PLAYER_CONFIG.moveSpeed);
-    }
 
     if (player.onGround) {
       player.coyoteTimer = PLAYER_CONFIG.coyoteTime;
@@ -605,22 +607,24 @@
   }
 
   function drawFlower(x, y, size, phase) {
+    const windOffset = activeLevel.wind ? getWindDirection() * (activeLevel.wind.intensity * 0.04) : 0;
     const bob = Math.sin(elapsedTime * 2 + phase) * 1.5;
     context.strokeStyle = "#58824a";
     context.lineWidth = 1.6;
     context.beginPath();
-    context.moveTo(x, y + 2);
-    context.lineTo(x, y + size * 3);
+    context.moveTo(x, y + size * 3);
+    context.quadraticCurveTo(x + windOffset * 0.5, y + size * 1.5, x + windOffset, y + 2);
     context.stroke();
+    const headX = x + windOffset;
     context.fillStyle = phase % 2 < 1 ? "#f6df91" : "#f2c5d6";
     context.beginPath();
-    context.arc(x, y + bob, size, 0, Math.PI * 2);
-    context.arc(x - size, y + bob, size * 0.7, 0, Math.PI * 2);
-    context.arc(x + size, y + bob, size * 0.7, 0, Math.PI * 2);
-    context.arc(x, y - size + bob, size * 0.7, 0, Math.PI * 2);
+    context.arc(headX, y + bob, size, 0, Math.PI * 2);
+    context.arc(headX - size, y + bob, size * 0.7, 0, Math.PI * 2);
+    context.arc(headX + size, y + bob, size * 0.7, 0, Math.PI * 2);
+    context.arc(headX, y - size + bob, size * 0.7, 0, Math.PI * 2);
     context.fill();
     context.beginPath();
-    context.arc(x, y + bob, size * 0.38, 0, Math.PI * 2);
+    context.arc(headX, y + bob, size * 0.38, 0, Math.PI * 2);
     context.fillStyle = "#e6a94f";
     context.fill();
   }
@@ -940,8 +944,9 @@
     drawRocks();
     drawPlatforms();
 
+    const windLean = activeLevel.wind ? getWindDirection() * activeLevel.wind.intensity * 0.0008 : 0;
     for (let x = Math.floor(camera.x / 620) * 620 - 250; x < camera.x + camera.viewportWidth + 260; x += 620) {
-      drawBroadTree(x, groundYAt(x), 0.72 + (Math.sin(x) + 1) * 0.06, Math.sin(time + x * 0.01) * 0.018);
+      drawBroadTree(x, groundYAt(x), 0.72 + (Math.sin(x) + 1) * 0.06, windLean + Math.sin(time * (activeLevel.wind ? 1.8 : 1) + x * 0.01) * 0.018);
     }
 
     const visiblePlantingSpots = plantingSpots.length
@@ -985,7 +990,14 @@
     if (activeLevel.wind) {
       const arrow = getWindDirection() < 0 ? "←" : "→";
       const force = activeLevel.wind.intensity > 45 ? "strong" : "gentle";
-      hudWind.textContent = `Wind ${arrow} · ${force}`;
+      let windText = `Wind ${arrow} · ${force}`;
+      if (activeLevel.wind.changesEvery && levelTime > 0) {
+        const windUntilFlip = activeLevel.wind.changesEvery - (levelTime % activeLevel.wind.changesEvery);
+        if (windUntilFlip <= 4) {
+          windText += ` · shifts in ${Math.ceil(windUntilFlip)}s`;
+        }
+      }
+      hudWind.textContent = windText;
     }
 
     hudShift.hidden = true;
