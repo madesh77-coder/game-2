@@ -667,10 +667,13 @@
     context.arc(-10.5, -29, 1.4, 0, Math.PI * 2);
     context.fill();
     if (carriedSeeds > 0) {
-      context.fillStyle = "#f0c55e";
-      context.beginPath();
-      context.ellipse(-10.5, -32, 2.5, 4, -0.5, 0, Math.PI * 2);
-      context.fill();
+      const visibleCount = Math.min(carriedSeeds, 3);
+      for (let i = 0; i < visibleCount; i += 1) {
+        context.fillStyle = i % 2 === 0 ? "#f0c55e" : "#ffe08a";
+        context.beginPath();
+        context.ellipse(-11.5 + i * 2.1, -33 - i * 1.8, 2.4, 3.8, -0.4 + i * 0.15, 0, Math.PI * 2);
+        context.fill();
+      }
     }
 
     context.fillStyle = "#477a4a";
@@ -748,13 +751,14 @@
       const x = seed.x;
       const y = getSeedY(seed, time);
       const scale = seed.collected ? Math.max(0, 1 - seed.effectTime / 0.3) : 1;
+      const pulse = 1 + Math.sin(time * 3.6 + seed.phase) * 0.14;
       context.save();
       context.translate(x, y);
       context.rotate(Math.sin(time * 2 + seed.phase) * 0.08);
       context.globalAlpha = scale;
       context.beginPath();
-      context.arc(0, 0, 15, 0, Math.PI * 2);
-      context.fillStyle = "rgb(255 227 142 / 25%)";
+      context.arc(0, 0, 16 * pulse, 0, Math.PI * 2);
+      context.fillStyle = "rgb(255 227 142 / 28%)";
       context.fill();
       context.beginPath();
       context.ellipse(0, 0, 6 * scale, 9 * scale, -0.5, 0, Math.PI * 2);
@@ -1075,6 +1079,10 @@
         seed.effectTime += deltaSeconds;
         return;
       }
+      if (seed.pickupCooldown > 0) {
+        seed.pickupCooldown = Math.max(0, seed.pickupCooldown - deltaSeconds);
+        return;
+      }
       const seedY = getSeedY(seed, elapsedTime);
       const closestX = clamp(seed.x, playerRect.x, playerRect.x + playerRect.width);
       const closestY = clamp(seedY, playerRect.y, playerRect.y + playerRect.height);
@@ -1085,9 +1093,9 @@
       seed.collected = true;
       seed.effectTime = 0;
       carriedSeeds += 1;
-      seedsCollected += 1;
+      if (!seed.dropped) seedsCollected += 1;
       spawnParticles(seed.x, seedY, 10, "#f5d274", "spark");
-      playTone(659.25, 0.18, "sine", 0.2);
+      playTone(659.25 + Math.min(carriedSeeds - 1, 4) * 55, 0.18, "sine", 0.2);
       showFeedback(`Seed collected · ${carriedSeeds} carried`, 2);
     });
   }
@@ -1233,8 +1241,18 @@
     activeLevel = LEVELS[levelIndex];
     camera.worldWidth = Math.max(activeLevel.worldWidth, camera.viewportWidth);
     seedItems.length = 0;
-    activeLevel.seedPositions.forEach((x, seedIndex) => {
-      seedItems.push({ id: `seed-${seedIndex}`, x, phase: seedIndex * 1.7, collected: false, effectTime: 0 });
+    activeLevel.seedPositions.forEach((entry, seedIndex) => {
+      const config = typeof entry === "number" ? { x: entry } : entry;
+      seedItems.push({
+        id: `seed-${seedIndex}`,
+        x: config.x,
+        y: config.y,
+        phase: seedIndex * 1.7,
+        collected: false,
+        effectTime: 0,
+        pickupCooldown: 0,
+        dropped: false,
+      });
     });
     plantingSpots.length = 0;
     activeLevel.plantingPositions.forEach((x, spotIndex) => {
