@@ -65,12 +65,16 @@
       <section class="game-hud" id="game-hud" aria-label="Game information" hidden>
         <div class="hud-heading">
           <strong id="hud-level"></strong>
-          <span id="hud-timer" class="hud-timer" hidden></span>
+          <div class="hud-heading-actions">
+            <span id="hud-timer" class="hud-timer" hidden></span>
+            <button id="pause-button" class="pause-button" type="button" aria-label="Pause game">PAUSE</button>
+          </div>
         </div>
         <div class="hud-stats">
           <span>Seeds <strong id="hud-seeds">0</strong></span>
           <span>Planted <strong id="hud-planted">0/0</strong></span>
           <span>Lives <strong id="hud-lives">3</strong></span>
+          <span>Score <strong id="hud-score">0</strong></span>
         </div>
         <p id="hud-objective" class="hud-objective"></p>
         <p id="hud-wind" class="hud-condition" hidden></p>

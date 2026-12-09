@@ -171,7 +171,9 @@
   const hudSeeds = document.querySelector("#hud-seeds");
   const hudPlanted = document.querySelector("#hud-planted");
   const hudLives = document.querySelector("#hud-lives");
+  const hudScore = document.querySelector("#hud-score");
   const hudTimer = document.querySelector("#hud-timer");
+  const pauseButton = document.querySelector("#pause-button");
   const hudObjective = document.querySelector("#hud-objective");
   const hudWind = document.querySelector("#hud-wind");
   const hudShift = document.querySelector("#hud-shift");
@@ -197,6 +199,7 @@
   let seedsCollected = 0;
   let plantedSeeds = 0;
   let lives = 3;
+  let score = 0;
   let checkpointX = activeLevel.startX;
   let feedbackText = "";
   let feedbackTime = 0;
@@ -1057,8 +1060,15 @@
     hudSeeds.textContent = `${carriedSeeds} carried · ${seedsCollected} found`;
     hudPlanted.textContent = `${plantedSeeds}/${activeLevel.requiredPlants}`;
     hudLives.textContent = String(lives);
+    hudScore.textContent = String(score);
     hudTimer.hidden = timeRemaining === null;
-    if (timeRemaining !== null) hudTimer.textContent = `${Math.ceil(timeRemaining)}s`;
+    if (timeRemaining !== null) {
+      hudTimer.textContent = `${Math.ceil(timeRemaining)}s`;
+      hudTimer.dataset.urgent = String(timeRemaining <= 20);
+    } else {
+      hudTimer.dataset.urgent = "false";
+    }
+    pauseButton.textContent = gameState === GAME_STATE.PAUSED ? "RESUME" : "PAUSE";
 
     const objective = plantedSeeds >= activeLevel.requiredPlants
       ? "All patches planted — reach the BLOOM marker."
@@ -1156,6 +1166,7 @@
   }
 
   function playMusicNote() {
+    if (gameState !== GAME_STATE.PLAYING) return;
     const notes = [261.63, 329.63, 392, 329.63, 293.66, 349.23, 440, 349.23];
     playTone(notes[musicBeat % notes.length], 0.42, "sine", 0.12);
     if (musicBeat % 4 === 0) playTone(notes[(musicBeat + 2) % notes.length] / 2, 0.7, "triangle", 0.07);
@@ -1216,7 +1227,10 @@
       seed.collected = true;
       seed.effectTime = 0;
       carriedSeeds += 1;
-      if (!seed.dropped) seedsCollected += 1;
+      if (!seed.dropped) {
+        seedsCollected += 1;
+        score += 100;
+      }
       spawnParticles(seed.x, seedY, 10, "#f5d274", "spark");
       playTone(659.25 + Math.min(carriedSeeds - 1, 4) * 55, 0.18, "sine", 0.2);
       showFeedback(`Seed collected · ${carriedSeeds} carried`, 2);
@@ -1292,6 +1306,7 @@
     spot.planted = true;
     carriedSeeds -= 1;
     plantedSeeds += 1;
+    score += 250;
     checkpointX = spot.x;
     seedDrops.push({
       startX: player.x,
@@ -1312,6 +1327,9 @@
 
   function completeLevel() {
     const goalY = groundYAt(activeLevel.goalX);
+    const lifeBonus = lives * 50;
+    const timeBonus = timeRemaining !== null ? Math.round(timeRemaining * 2) : 0;
+    score += lifeBonus + timeBonus;
     spawnParticles(activeLevel.goalX + 16, goalY - 72, 18, "#f5d274", "spark");
     spawnParticles(activeLevel.goalX + 16, goalY - 46, 14, "#9acb69", "leaf");
     if (levelIndex === LEVELS.length - 1) {
@@ -1398,19 +1416,19 @@
       [GAME_STATE.GAME_OVER]: {
         kicker: "EVERY ENDING IS A BEGINNING",
         title: "The trail goes on.",
-        copy: timeRemaining === 0 ? "The objective timer ran out. Try another route." : "You ran out of trail lives. Give it another try.",
+        copy: `${timeRemaining === 0 ? "The objective timer ran out. Try another route." : "You ran out of trail lives. Give it another try."} Score: ${score}.`,
         hint: "RESTART THE LEVEL OR RETURN TO THE MENU",
       },
       [GAME_STATE.LEVEL_COMPLETE]: {
         kicker: "A NEW BEGINNING",
         title: "This patch is blooming.",
-        copy: `${activeLevel.name} is complete. Continue to the next journey.`,
+        copy: `${activeLevel.name} is complete. Score: ${score}. Continue to the next journey.`,
         hint: "LEVEL COMPLETE",
       },
       [GAME_STATE.VICTORY]: {
         kicker: "A WORLD IN BLOOM",
         title: "Nature's Final Journey",
-        copy: "You helped new life take root across every region. Thank you for the journey.",
+        copy: `You helped new life take root across every region. Final Score: ${score}.`,
         hint: "THE JOURNEY IS COMPLETE",
       },
     };
@@ -1428,7 +1446,7 @@
     if (nextState === GAME_STATE.PLAYING || nextState === GAME_STATE.PAUSED) updateHud();
   }
 
-  function startLevel(index) {
+  function startLevel(index, keepScore = false) {
     levelIndex = clamp(index, 0, LEVELS.length - 1);
     activeLevel = LEVELS[levelIndex];
     camera.worldWidth = Math.max(activeLevel.worldWidth, camera.viewportWidth);
@@ -1472,6 +1490,7 @@
     seedsCollected = 0;
     plantedSeeds = 0;
     lives = 3;
+    if (!keepScore) score = 0;
     checkpointX = activeLevel.startX;
     feedbackText = "";
     feedbackTime = 0;
@@ -1541,7 +1560,11 @@
 
     resumeButton.addEventListener("click", () => updateGameState(GAME_STATE.PLAYING));
     restartButton.addEventListener("click", () => startLevel(levelIndex));
-    nextLevelButton.addEventListener("click", () => startLevel(levelIndex + 1));
+    nextLevelButton.addEventListener("click", () => startLevel(levelIndex + 1, true));
+    pauseButton.addEventListener("click", () => {
+      if (gameState === GAME_STATE.PLAYING) updateGameState(GAME_STATE.PAUSED);
+      else if (gameState === GAME_STATE.PAUSED) updateGameState(GAME_STATE.PLAYING);
+    });
     plantButton.addEventListener("click", () => {
       if (gameState === GAME_STATE.PLAYING) player.plantRequested = true;
     });

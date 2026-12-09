@@ -102,7 +102,8 @@ a {
 .audio-toggle:focus-visible,
 #volume-control:focus-visible,
 .level-select:focus-visible,
-.plant-button:focus-visible {
+.plant-button:focus-visible,
+.pause-button:focus-visible {
   outline: 3px solid #d5a74a;
   outline-offset: 3px;
 }
@@ -414,6 +415,12 @@ h1 span {
   font-size: 12px;
 }
 
+.hud-heading-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .hud-timer {
   color: #815630;
   font-size: 12px;
@@ -421,9 +428,26 @@ h1 span {
   font-weight: 800;
 }
 
+.hud-timer[data-urgent="true"] {
+  color: #b43b2a;
+}
+
+.pause-button {
+  padding: 5px 9px;
+  border: 1px solid rgb(54 96 58 / 22%);
+  border-radius: 7px;
+  background: rgb(255 255 244 / 72%);
+  color: #315d3d;
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
 .hud-stats {
+  flex-wrap: wrap;
   justify-content: flex-start;
-  gap: 16px;
+  gap: 6px 14px;
   color: #5a7254;
   font-size: 10px;
 }
