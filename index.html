@@ -23,17 +23,30 @@
           <span>SEED JOURNEY</span>
         </a>
         <span class="topbar-note">A LITTLE ADVENTURE IN NATURE</span>
+        <div class="audio-controls" aria-label="Audio settings">
+          <button class="audio-toggle" id="audio-toggle" type="button" aria-pressed="false">SOUND ON</button>
+          <label class="volume-label" for="volume-control">VOLUME</label>
+          <input id="volume-control" type="range" min="0" max="100" value="14" aria-label="Sound volume">
+        </div>
       </header>
 
       <section class="welcome-card" id="welcome-card" aria-labelledby="game-title">
         <div class="eyebrow"><span class="eyebrow-dot"></span> YOUR NEXT GREAT OUTDOORS</div>
         <h1 id="game-title">SEED<br><span>JOURNEY</span></h1>
-        <p class="intro">Small seeds. Wide-open wilds.<br>A whole world waiting to bloom.</p>
+        <p class="intro">A journey across five regions.<br>Collect seeds and help nature bloom.</p>
+        <label class="level-select-label" for="level-select">CHOOSE YOUR JOURNEY</label>
+        <select id="level-select" class="level-select">
+          <option value="0">Level 1 · Seed Awakening</option>
+          <option value="1">Level 2 · Windy Meadows</option>
+          <option value="2">Level 3 · Rocky Forest</option>
+          <option value="3">Level 4 · Shifting Valley</option>
+          <option value="4">Level 5 · Nature's Final Journey</option>
+        </select>
         <button class="start-button" id="start-button" type="button">
           <span>START GAME</span>
           <span class="button-arrow" aria-hidden="true">→</span>
         </button>
-        <p class="fine-print">A fresh adventure is just around the bend.</p>
+        <p class="fine-print">Move: Arrows / A-D · Jump: Space · Plant: E · Pause: P / Esc</p>
       </section>
 
       <section class="game-message" id="game-message" aria-live="polite" hidden>
@@ -41,7 +54,29 @@
         <p class="message-kicker" id="message-kicker"></p>
         <h2 id="message-title"></h2>
         <p class="message-copy" id="message-copy"></p>
-        <button class="text-button" id="menu-button" type="button" hidden>BACK TO MENU</button>
+        <div class="message-actions">
+          <button class="text-button" id="resume-button" type="button" hidden>RESUME</button>
+          <button class="text-button" id="restart-button" type="button" hidden>RESTART LEVEL</button>
+          <button class="text-button" id="next-level-button" type="button" hidden>NEXT LEVEL</button>
+          <button class="text-button" id="menu-button" type="button" hidden>BACK TO MENU</button>
+        </div>
+      </section>
+
+      <section class="game-hud" id="game-hud" aria-label="Game information" hidden>
+        <div class="hud-heading">
+          <strong id="hud-level"></strong>
+          <span id="hud-timer" class="hud-timer" hidden></span>
+        </div>
+        <div class="hud-stats">
+          <span>Seeds <strong id="hud-seeds">0</strong></span>
+          <span>Planted <strong id="hud-planted">0/0</strong></span>
+          <span>Lives <strong id="hud-lives">3</strong></span>
+        </div>
+        <p id="hud-objective" class="hud-objective"></p>
+        <p id="hud-wind" class="hud-condition" hidden></p>
+        <p id="hud-shift" class="hud-warning" hidden></p>
+        <p id="hud-feedback" class="hud-feedback" aria-live="polite"></p>
+        <button id="plant-button" class="plant-button" type="button">PLANT SEED · E</button>
       </section>
 
       <div class="touch-controls" role="group" aria-label="Touch movement controls">
@@ -49,13 +84,16 @@
           <button class="touch-control" type="button" data-control="left" aria-label="Move left" aria-pressed="false">←</button>
           <button class="touch-control" type="button" data-control="right" aria-label="Move right" aria-pressed="false">→</button>
         </div>
-        <button class="touch-control jump-control" type="button" data-control="jump" aria-label="Jump" aria-pressed="false">↑</button>
+        <div class="touch-action-pair">
+          <button class="touch-control plant-control" type="button" data-control="plant" aria-label="Plant seed" aria-pressed="false">PLANT</button>
+          <button class="touch-control jump-control" type="button" data-control="jump" aria-label="Jump" aria-pressed="false">↑</button>
+        </div>
       </div>
 
       <footer class="bottom-bar">
         <span class="location"><span class="location-dot"></span> SOMEWHERE GREEN</span>
         <span class="controls-hint" id="controls-hint">A CALM LITTLE WORLD TO EXPLORE</span>
-        <span class="phase-note">PROJECT PHASE 04 <span aria-hidden="true">·</span> 20</span>
+        <span class="phase-note">PROJECT PHASE 20 <span aria-hidden="true">·</span> 20</span>
       </footer>
     </main>
   </body>

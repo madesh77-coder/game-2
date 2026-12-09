@@ -25,6 +25,103 @@
     jumpSpeed: 620,
   });
 
+  const LEVELS = [
+    {
+      name: "Seed Awakening",
+      worldWidth: 3200,
+      startX: 120,
+      goalX: 3070,
+      requiredPlants: 3,
+      seedPositions: [450, 1120, 1870, 2640],
+      plantingPositions: [820, 1620, 2440],
+      gaps: [],
+      rocks: [],
+      platforms: [],
+      wind: null,
+      timeLimit: null,
+      shiftPeriod: null,
+      theme: { sky: ["#a9d8e6", "#dcefdc", "#f5e9bb"], ground: ["#91bd67", "#79a950", "#527d43"] },
+    },
+    {
+      name: "Windy Meadows",
+      worldWidth: 3500,
+      startX: 120,
+      goalX: 3370,
+      requiredPlants: 3,
+      seedPositions: [440, 1120, 1940, 2760],
+      plantingPositions: [840, 1720, 2690],
+      gaps: [],
+      rocks: [],
+      platforms: [
+        { id: "breeze-step", x: 1320, y: 420, width: 170, height: 18, motion: { axis: "x", range: 135, speed: 0.65, phase: 0 } },
+        { id: "meadow-lift", x: 2230, y: 390, width: 180, height: 18, motion: { axis: "y", range: 46, speed: 0.58, phase: 1.4 } },
+      ],
+      wind: { direction: 1, intensity: 46 },
+      timeLimit: null,
+      shiftPeriod: null,
+      theme: { sky: ["#a7dce5", "#e0f0d7", "#f8eab9"], ground: ["#9ac66c", "#78ad55", "#547d43"] },
+    },
+    {
+      name: "Rocky Forest",
+      worldWidth: 3700,
+      startX: 120,
+      goalX: 3560,
+      requiredPlants: 3,
+      seedPositions: [480, 1480, 2040, 2740, 3220],
+      plantingPositions: [820, 1740, 2810],
+      gaps: [[1080, 1250], [2140, 2320]],
+      rocks: [{ x: 1510, width: 76, height: 48 }, { x: 2910, width: 92, height: 62 }],
+      platforms: [
+        { id: "forest-bridge-a", x: 1060, y: 436, width: 230, height: 14 },
+        { id: "forest-bridge-b", x: 2120, y: 430, width: 245, height: 14 },
+      ],
+      wind: null,
+      timeLimit: null,
+      shiftPeriod: null,
+      theme: { sky: ["#a9cbd0", "#d5e2c7", "#e9d8a8"], ground: ["#789a61", "#5f8150", "#405f3f"] },
+    },
+    {
+      name: "Shifting Valley",
+      worldWidth: 4000,
+      startX: 120,
+      goalX: 3860,
+      requiredPlants: 3,
+      seedPositions: [460, 1510, 2260, 2930, 3600],
+      plantingPositions: [830, 1800, 2900],
+      gaps: [[1160, 1340], [2390, 2550], [3200, 3370]],
+      rocks: [],
+      platforms: [
+        { id: "valley-shift-a", x: 1130, y: 438, width: 250, height: 16, shift: { lowY: 438, highY: 410 } },
+        { id: "valley-shift-b", x: 2360, y: 432, width: 270, height: 16, shift: { lowY: 432, highY: 410 } },
+        { id: "valley-bridge-c", x: 3170, y: 438, width: 235, height: 16, motion: { axis: "x", range: 55, speed: 0.48, phase: 2 } },
+      ],
+      wind: null,
+      timeLimit: 200,
+      shiftPeriod: 18,
+      theme: { sky: ["#b2d8d9", "#e4e6cc", "#f1d8a3"], ground: ["#a6b766", "#8b9954", "#626d45"] },
+    },
+    {
+      name: "Nature's Final Journey",
+      worldWidth: 4550,
+      startX: 120,
+      goalX: 4410,
+      requiredPlants: 4,
+      seedPositions: [430, 1320, 2020, 2820, 3610, 4040],
+      plantingPositions: [820, 1710, 2710, 3750],
+      gaps: [[1030, 1190], [2150, 2310], [3290, 3450]],
+      rocks: [{ x: 1510, width: 82, height: 56 }, { x: 3020, width: 96, height: 68 }],
+      platforms: [
+        { id: "final-bridge-a", x: 1000, y: 436, width: 250, height: 16, motion: { axis: "x", range: 46, speed: 0.48, phase: 0.4 } },
+        { id: "final-bridge-b", x: 2120, y: 430, width: 265, height: 16, shift: { lowY: 430, highY: 408 } },
+        { id: "final-bridge-c", x: 3260, y: 436, width: 270, height: 16, motion: { axis: "y", range: 42, speed: 0.54, phase: 1.2 } },
+      ],
+      wind: { direction: 1, intensity: 38, changesEvery: 22 },
+      timeLimit: 260,
+      shiftPeriod: 16,
+      theme: { sky: ["#9bcbd5", "#d9e8cf", "#f4d18e"], ground: ["#91b462", "#6f914e", "#425f3c"] },
+    },
+  ];
+
   // Game state
   const GAME_STATE = Object.freeze({
     MENU: "MENU",
@@ -32,12 +129,14 @@
     PAUSED: "PAUSED",
     GAME_OVER: "GAME_OVER",
     LEVEL_COMPLETE: "LEVEL_COMPLETE",
+    VICTORY: "VICTORY",
   });
 
   // Shared UI and runtime state
   const canvas = document.querySelector(GAME_CONFIG.canvasSelector);
   const context = canvas.getContext("2d");
   const gameShell = document.querySelector(".game-shell");
+  const levelSelect = document.querySelector("#level-select");
   const welcomeCard = document.querySelector("#welcome-card");
   const gameMessage = document.querySelector("#game-message");
   const messageKicker = document.querySelector("#message-kicker");
@@ -45,6 +144,22 @@
   const messageCopy = document.querySelector("#message-copy");
   const controlsHint = document.querySelector("#controls-hint");
   const menuButton = document.querySelector("#menu-button");
+  const resumeButton = document.querySelector("#resume-button");
+  const restartButton = document.querySelector("#restart-button");
+  const nextLevelButton = document.querySelector("#next-level-button");
+  const gameHud = document.querySelector("#game-hud");
+  const hudLevel = document.querySelector("#hud-level");
+  const hudSeeds = document.querySelector("#hud-seeds");
+  const hudPlanted = document.querySelector("#hud-planted");
+  const hudLives = document.querySelector("#hud-lives");
+  const hudTimer = document.querySelector("#hud-timer");
+  const hudObjective = document.querySelector("#hud-objective");
+  const hudWind = document.querySelector("#hud-wind");
+  const hudShift = document.querySelector("#hud-shift");
+  const hudFeedback = document.querySelector("#hud-feedback");
+  const plantButton = document.querySelector("#plant-button");
+  const audioToggle = document.querySelector("#audio-toggle");
+  const volumeControl = document.querySelector("#volume-control");
   const touchControlButtons = [...document.querySelectorAll(".touch-control")];
   const reducedMotion = window.matchMedia(GAME_CONFIG.reducedMotionQuery);
   const pressedKeys = new Set();
@@ -55,6 +170,27 @@
   let pixelRatio = 1;
   let lastFrameTime = 0;
   let elapsedTime = 0;
+  let levelTime = 0;
+  let timeRemaining = null;
+  let levelIndex = 0;
+  let activeLevel = LEVELS[levelIndex];
+  let carriedSeeds = 0;
+  let seedsCollected = 0;
+  let plantedSeeds = 0;
+  let lives = 3;
+  let checkpointX = activeLevel.startX;
+  let feedbackText = "";
+  let feedbackTime = 0;
+  let audioContext = null;
+  let masterGain = null;
+  let audioMuted = false;
+  let musicTimer = null;
+  let musicBeat = 0;
+  let audioVolume = 0.14;
+  const seedItems = [];
+  const plantingSpots = [];
+  const platformItems = [];
+  const particles = [];
   const camera = {
     x: 0,
     zoom: 1,
@@ -69,6 +205,8 @@
     facing: 1,
     onGround: true,
     jumpRequested: false,
+    plantRequested: false,
+    ridingPlatformId: null,
     animationTime: 0,
   };
 
@@ -87,7 +225,7 @@
     height = bounds.height;
     camera.zoom = height / WORLD_CONFIG.height;
     camera.viewportWidth = width / camera.zoom;
-    camera.worldWidth = Math.max(WORLD_CONFIG.minimumWidth, camera.viewportWidth);
+    camera.worldWidth = Math.max(activeLevel.worldWidth, camera.viewportWidth);
     player.x = clamp(player.x, PLAYER_CONFIG.width / 2, camera.worldWidth - PLAYER_CONFIG.width / 2);
     if (player.onGround) {
       player.y = groundYAt(player.x) - PLAYER_CONFIG.height;
@@ -139,12 +277,89 @@
     return WORLD_CONFIG.groundY + Math.sin(x * 0.0022) * 3 + Math.sin(x * 0.006) * 1.2;
   }
 
+  function getGroundSegments() {
+    const segments = [];
+    let start = 0;
+    activeLevel.gaps.forEach(([gapStart, gapEnd]) => {
+      if (gapStart > start) segments.push([start, gapStart]);
+      start = gapEnd;
+    });
+    if (start < camera.worldWidth) segments.push([start, camera.worldWidth]);
+    return segments;
+  }
+
+  function groundSegmentAt(x) {
+    return getGroundSegments().find(([start, end]) => x >= start && x <= end) || null;
+  }
+
   function approach(value, target, amount) {
     if (value < target) return Math.min(value + amount, target);
     return Math.max(value - amount, target);
   }
 
+  function getRockRects() {
+    return activeLevel.rocks.map((rock) => ({
+      id: `rock-${rock.x}`,
+      x: rock.x,
+      y: groundYAt(rock.x + rock.width / 2) - rock.height,
+      width: rock.width,
+      height: rock.height,
+      type: "rock",
+      deltaX: 0,
+      deltaY: 0,
+    }));
+  }
+
+  function getSolidObjects() {
+    return [...platformItems.filter((platform) => platform.active), ...getRockRects()];
+  }
+
+  function rectsOverlap(a, b) {
+    return a.x < b.x + b.width
+      && a.x + a.width > b.x
+      && a.y < b.y + b.height
+      && a.y + a.height > b.y;
+  }
+
+  function updatePlatforms() {
+    const shiftPhase = activeLevel.shiftPeriod ? levelTime % activeLevel.shiftPeriod : 0;
+    platformItems.forEach((platform) => {
+      platform.previousX = platform.x;
+      platform.previousY = platform.y;
+      platform.active = true;
+
+      if (platform.motion) {
+        const offset = Math.sin(levelTime * platform.motion.speed + platform.motion.phase) * platform.motion.range;
+        if (platform.motion.axis === "x") platform.x = platform.baseX + offset;
+        else platform.y = platform.baseY + offset;
+      }
+
+      if (platform.shift && activeLevel.shiftPeriod) {
+        const shiftNumber = Math.floor(levelTime / activeLevel.shiftPeriod);
+        const shiftingUp = shiftNumber % 2 === 0;
+        const fromY = shiftingUp ? platform.shift.lowY : platform.shift.highY;
+        const toY = shiftingUp ? platform.shift.highY : platform.shift.lowY;
+        const transition = Math.min(shiftPhase, 1);
+        const eased = transition * transition * (3 - 2 * transition);
+        platform.y = fromY + (toY - fromY) * eased;
+      }
+
+      platform.deltaX = platform.x - platform.previousX;
+      platform.deltaY = platform.y - platform.previousY;
+    });
+  }
+
   function updatePlayer(deltaSeconds) {
+    if (player.ridingPlatformId) {
+      const riddenPlatform = platformItems.find((platform) => platform.id === player.ridingPlatformId && platform.active);
+      if (riddenPlatform) {
+        player.x += riddenPlatform.deltaX;
+        player.y += riddenPlatform.deltaY;
+      } else {
+        player.ridingPlatformId = null;
+      }
+    }
+
     const movingLeft = pressedKeys.has("arrowleft") || pressedKeys.has("a") || pressedKeys.has("left");
     const movingRight = pressedKeys.has("arrowright") || pressedKeys.has("d") || pressedKeys.has("right");
     const direction = Number(movingRight) - Number(movingLeft);
@@ -155,61 +370,137 @@
 
     player.velocityX = approach(player.velocityX, targetVelocity, acceleration * deltaSeconds);
     if (direction !== 0) player.facing = direction;
+    if (activeLevel.wind) {
+      const windDirection = activeLevel.wind.changesEvery
+        ? (Math.floor(levelTime / activeLevel.wind.changesEvery) % 2 === 0 ? activeLevel.wind.direction : -activeLevel.wind.direction)
+        : activeLevel.wind.direction;
+      const windScale = player.onGround ? 0.28 : 1;
+      player.velocityX += windDirection * activeLevel.wind.intensity * windScale * deltaSeconds;
+      player.velocityX = clamp(player.velocityX, -PLAYER_CONFIG.moveSpeed, PLAYER_CONFIG.moveSpeed);
+    }
 
     if (player.jumpRequested && player.onGround) {
       player.velocityY = -PLAYER_CONFIG.jumpSpeed;
       player.onGround = false;
+      player.ridingPlatformId = null;
     }
     player.jumpRequested = false;
 
     player.velocityY += PLAYER_CONFIG.gravity * deltaSeconds;
-    player.x += player.velocityX * deltaSeconds;
-    player.x = clamp(
-      player.x,
-      PLAYER_CONFIG.width / 2,
-      camera.worldWidth - PLAYER_CONFIG.width / 2,
-    );
-    player.y += player.velocityY * deltaSeconds;
+    const previousX = player.x;
+    const previousY = player.y;
+    const previousBottom = previousY + PLAYER_CONFIG.height;
+    const horizontalDelta = player.velocityX * deltaSeconds;
+    player.x = clamp(player.x + horizontalDelta, PLAYER_CONFIG.width / 2, camera.worldWidth - PLAYER_CONFIG.width / 2);
 
-    const groundY = groundYAt(player.x);
-    if (player.y + PLAYER_CONFIG.height >= groundY && player.velocityY >= 0) {
-      player.y = groundY - PLAYER_CONFIG.height;
-      player.velocityY = 0;
-      player.onGround = true;
-    } else {
-      player.onGround = false;
+    const horizontalRect = {
+      x: player.x - PLAYER_CONFIG.width / 2,
+      y: player.y,
+      width: PLAYER_CONFIG.width,
+      height: PLAYER_CONFIG.height,
+    };
+    getSolidObjects().forEach((solid) => {
+      if (!rectsOverlap(horizontalRect, solid)) return;
+      if (horizontalDelta > 0 && previousX + PLAYER_CONFIG.width / 2 <= solid.x) {
+        player.x = solid.x - PLAYER_CONFIG.width / 2;
+        player.velocityX = 0;
+      } else if (horizontalDelta < 0 && previousX - PLAYER_CONFIG.width / 2 >= solid.x + solid.width) {
+        player.x = solid.x + solid.width + PLAYER_CONFIG.width / 2;
+        player.velocityX = 0;
+      }
+      horizontalRect.x = player.x - PLAYER_CONFIG.width / 2;
+    });
+
+    player.y += player.velocityY * deltaSeconds;
+    let landed = false;
+    const verticalRect = {
+      x: player.x - PLAYER_CONFIG.width / 2,
+      y: player.y,
+      width: PLAYER_CONFIG.width,
+      height: PLAYER_CONFIG.height,
+    };
+
+    getSolidObjects().forEach((solid) => {
+      if (verticalRect.x >= solid.x + solid.width || verticalRect.x + verticalRect.width <= solid.x) return;
+      const nextBottom = player.y + PLAYER_CONFIG.height;
+      if (player.velocityY >= 0 && previousBottom <= solid.y && nextBottom >= solid.y) {
+        player.y = solid.y - PLAYER_CONFIG.height;
+        player.velocityY = 0;
+        player.ridingPlatformId = solid.type === "platform" ? solid.id : null;
+        landed = true;
+      } else if (player.velocityY < 0 && previousY >= solid.y + solid.height && player.y <= solid.y + solid.height) {
+        player.y = solid.y + solid.height;
+        player.velocityY = 0;
+      }
+      verticalRect.y = player.y;
+    });
+
+    const ground = groundSegmentAt(player.x);
+    if (!landed && ground && player.velocityY >= 0) {
+      const surfaceY = groundYAt(player.x);
+      if (previousBottom <= surfaceY + 1 && player.y + PLAYER_CONFIG.height >= surfaceY) {
+        player.y = surfaceY - PLAYER_CONFIG.height;
+        player.velocityY = 0;
+        player.ridingPlatformId = null;
+        landed = true;
+      }
     }
+    player.onGround = landed;
 
     if (player.onGround && Math.abs(player.velocityX) > 5) {
       player.animationTime += deltaSeconds * (9 + Math.abs(player.velocityX) * 0.02);
     }
+
+    checkSeedCollection(deltaSeconds);
+    checkPlanting();
+    checkLevelGoal();
+    if (player.y > WORLD_CONFIG.height + 110) loseLife();
   }
 
   function drawGround() {
-    context.beginPath();
-    context.moveTo(0, groundYAt(0));
-    for (let x = 40; x <= camera.worldWidth; x += 40) {
-      context.lineTo(x, groundYAt(x));
-    }
-    context.lineTo(camera.worldWidth, WORLD_CONFIG.height);
-    context.lineTo(0, WORLD_CONFIG.height);
-    context.closePath();
-
     const ground = context.createLinearGradient(0, WORLD_CONFIG.groundY, 0, WORLD_CONFIG.height);
-    ground.addColorStop(0, "#91bd67");
-    ground.addColorStop(0.28, "#79a950");
-    ground.addColorStop(1, "#527d43");
-    context.fillStyle = ground;
-    context.fill();
+    ground.addColorStop(0, activeLevel.theme.ground[0]);
+    ground.addColorStop(0.28, activeLevel.theme.ground[1]);
+    ground.addColorStop(1, activeLevel.theme.ground[2]);
 
-    context.beginPath();
-    context.moveTo(0, groundYAt(0));
-    for (let x = 40; x <= camera.worldWidth; x += 40) {
-      context.lineTo(x, groundYAt(x));
-    }
-    context.strokeStyle = "#b0cf79";
-    context.lineWidth = 3;
-    context.stroke();
+    getGroundSegments().forEach(([start, end]) => {
+      context.beginPath();
+      context.moveTo(start, groundYAt(start));
+      for (let x = start + 40; x < end; x += 40) {
+        context.lineTo(x, groundYAt(x));
+      }
+      context.lineTo(end, groundYAt(end));
+      context.lineTo(end, WORLD_CONFIG.height);
+      context.lineTo(start, WORLD_CONFIG.height);
+      context.closePath();
+      context.fillStyle = ground;
+      context.fill();
+
+      context.beginPath();
+      context.moveTo(start, groundYAt(start));
+      for (let x = start + 40; x < end; x += 40) {
+        context.lineTo(x, groundYAt(x));
+      }
+      context.lineTo(end, groundYAt(end));
+      context.strokeStyle = activeLevel.theme.ground[0];
+      context.lineWidth = 3;
+      context.stroke();
+    });
+
+    activeLevel.gaps.forEach(([start, end]) => {
+      const gap = context.createLinearGradient(0, WORLD_CONFIG.groundY, 0, WORLD_CONFIG.height);
+      gap.addColorStop(0, "#493e39");
+      gap.addColorStop(0.25, "#2c3430");
+      gap.addColorStop(1, "#202b2a");
+      context.beginPath();
+      context.moveTo(start, groundYAt(start));
+      context.lineTo(end, groundYAt(end));
+      context.lineTo(end + 18, WORLD_CONFIG.height);
+      context.lineTo(start - 18, WORLD_CONFIG.height);
+      context.closePath();
+      context.fillStyle = gap;
+      context.fill();
+    });
   }
 
   function drawPineTree(x, ground, scale, color) {
@@ -313,6 +604,12 @@
     context.beginPath();
     context.arc(-10.5, -29, 1.4, 0, Math.PI * 2);
     context.fill();
+    if (carriedSeeds > 0) {
+      context.fillStyle = "#f0c55e";
+      context.beginPath();
+      context.ellipse(-10.5, -32, 2.5, 4, -0.5, 0, Math.PI * 2);
+      context.fill();
+    }
 
     context.fillStyle = "#477a4a";
     context.beginPath();
@@ -349,28 +646,30 @@
 
   function drawFertileArea(x, phase) {
     const groundY = groundYAt(x);
+    const spot = plantingSpots.find((item) => item.x === x);
+    const isPlanted = Boolean(spot && spot.planted);
     context.beginPath();
-    context.ellipse(x, groundY + 2, 78, 16, 0, 0, Math.PI * 2);
-    context.fillStyle = "rgb(63 104 53 / 24%)";
+    context.ellipse(x, groundY + 2, isPlanted ? 84 : 78, 16, 0, 0, Math.PI * 2);
+    context.fillStyle = isPlanted ? "rgb(93 140 64 / 35%)" : "rgb(63 104 53 / 24%)";
     context.fill();
 
     context.beginPath();
     context.ellipse(x, groundY - 1, 68, 12, 0, 0, Math.PI * 2);
-    context.fillStyle = "#a88758";
+    context.fillStyle = isPlanted ? "#819f55" : "#a88758";
     context.fill();
     context.beginPath();
     context.ellipse(x, groundY - 4, 59, 8, 0, 0, Math.PI * 2);
-    context.fillStyle = "#c4a36a";
+    context.fillStyle = isPlanted ? "#9dbd67" : "#c4a36a";
     context.fill();
 
-    for (let index = -2; index <= 2; index += 1) {
+    for (let index = -2; index <= (isPlanted ? 3 : 2); index += 1) {
       const sproutX = x + index * 21;
       const sproutY = groundY - 7 + Math.sin(phase + index) * 1.5;
       context.strokeStyle = "#527b40";
       context.lineWidth = 2;
       context.beginPath();
       context.moveTo(sproutX, sproutY);
-      context.lineTo(sproutX, sproutY - 12);
+      context.lineTo(sproutX, sproutY - (isPlanted ? 19 : 12));
       context.stroke();
       context.fillStyle = "#7faa55";
       context.beginPath();
@@ -378,6 +677,131 @@
       context.ellipse(sproutX + 4, sproutY - 12, 5, 2.5, 0.5, 0, Math.PI * 2);
       context.fill();
     }
+  }
+
+  function drawSeedItems(time) {
+    seedItems.forEach((seed) => {
+      if (seed.collected && seed.effectTime > 0.3) return;
+      const x = seed.x;
+      const y = groundYAt(x) - 43 + Math.sin(time * 3 + seed.phase) * 4;
+      const scale = seed.collected ? Math.max(0, 1 - seed.effectTime / 0.3) : 1;
+      context.save();
+      context.translate(x, y);
+      context.rotate(Math.sin(time * 2 + seed.phase) * 0.08);
+      context.globalAlpha = scale;
+      context.beginPath();
+      context.arc(0, 0, 15, 0, Math.PI * 2);
+      context.fillStyle = "rgb(255 227 142 / 25%)";
+      context.fill();
+      context.beginPath();
+      context.ellipse(0, 0, 6 * scale, 9 * scale, -0.5, 0, Math.PI * 2);
+      context.fillStyle = "#e4ad4e";
+      context.fill();
+      context.beginPath();
+      context.ellipse(-1.5, -2, 2 * scale, 4 * scale, -0.5, 0, Math.PI * 2);
+      context.fillStyle = "#fff1bd";
+      context.fill();
+      context.restore();
+    });
+  }
+
+  function drawPlatforms() {
+    platformItems.forEach((platform) => {
+      if (!platform.active) return;
+      context.beginPath();
+      context.roundRect(platform.x, platform.y, platform.width, platform.height, 7);
+      context.fillStyle = "rgb(47 73 47 / 22%)";
+      context.fill();
+      context.beginPath();
+      context.roundRect(platform.x, platform.y - 5, platform.width, platform.height, 7);
+      context.fillStyle = "#795f3e";
+      context.fill();
+      context.beginPath();
+      context.roundRect(platform.x + 3, platform.y - 5, platform.width - 6, 6, 4);
+      context.fillStyle = "#9dc66b";
+      context.fill();
+      context.strokeStyle = "rgb(255 255 255 / 25%)";
+      context.lineWidth = 1;
+      context.beginPath();
+      context.moveTo(platform.x + 12, platform.y + 2);
+      context.lineTo(platform.x + platform.width - 12, platform.y + 2);
+      context.stroke();
+    });
+  }
+
+  function drawRocks() {
+    getRockRects().forEach((rock, index) => {
+      const radius = Math.min(rock.width * 0.18, rock.height * 0.32);
+      context.beginPath();
+      context.roundRect(rock.x, rock.y, rock.width, rock.height, radius);
+      context.fillStyle = index % 2 === 0 ? "#77796d" : "#686d64";
+      context.fill();
+      context.beginPath();
+      context.ellipse(rock.x + rock.width * 0.36, rock.y + rock.height * 0.28, rock.width * 0.23, rock.height * 0.12, -0.4, 0, Math.PI * 2);
+      context.fillStyle = "rgb(255 255 255 / 18%)";
+      context.fill();
+      context.strokeStyle = "rgb(41 55 42 / 40%)";
+      context.lineWidth = 2;
+      context.beginPath();
+      context.moveTo(rock.x + rock.width * 0.68, rock.y + rock.height * 0.3);
+      context.lineTo(rock.x + rock.width * 0.55, rock.y + rock.height * 0.62);
+      context.lineTo(rock.x + rock.width * 0.76, rock.y + rock.height * 0.78);
+      context.stroke();
+    });
+  }
+
+  function drawGoal() {
+    const x = activeLevel.goalX;
+    const y = groundYAt(x);
+    context.fillStyle = "#785d3d";
+    context.fillRect(x - 2, y - 94, 4, 94);
+    context.beginPath();
+    context.moveTo(x + 2, y - 92);
+    context.lineTo(x + 46, y - 80);
+    context.lineTo(x + 2, y - 66);
+    context.closePath();
+    context.fillStyle = "#e9c66e";
+    context.fill();
+    context.fillStyle = "#fff4d6";
+    context.font = "700 10px sans-serif";
+    context.fillText("BLOOM", x + 7, y - 78);
+  }
+
+  function drawWind(time) {
+    if (!activeLevel.wind) return;
+    const direction = getWindDirection();
+    context.strokeStyle = "rgb(255 255 255 / 55%)";
+    context.lineWidth = 2;
+    for (let index = 0; index < 8; index += 1) {
+      const cycle = camera.viewportWidth + 180;
+      const offset = (index * 137 + time * direction * 72 + cycle) % cycle;
+      const x = camera.x + offset - 90;
+      const y = 175 + (index % 4) * 52 + Math.sin(time * 2 + index) * 9;
+      context.beginPath();
+      context.moveTo(x, y);
+      context.quadraticCurveTo(x + direction * 12, y - 4, x + direction * 25, y);
+      context.stroke();
+      context.beginPath();
+      context.ellipse(x + direction * 25, y, 4, 2, direction * 0.4, 0, Math.PI * 2);
+      context.fillStyle = "#b5ce78";
+      context.fill();
+    }
+  }
+
+  function drawParticles() {
+    particles.forEach((particle) => {
+      const opacity = Math.max(0, particle.life / particle.maxLife);
+      context.globalAlpha = opacity;
+      context.fillStyle = particle.color;
+      context.beginPath();
+      if (particle.type === "leaf") {
+        context.ellipse(particle.x, particle.y, particle.size, particle.size * 0.55, particle.rotation, 0, Math.PI * 2);
+      } else {
+        context.arc(particle.x, particle.y, particle.size * opacity, 0, Math.PI * 2);
+      }
+      context.fill();
+    });
+    context.globalAlpha = 1;
   }
 
   function drawLandscape(time) {
@@ -393,9 +817,9 @@
     );
 
     const sky = context.createLinearGradient(0, 0, 0, WORLD_CONFIG.height);
-    sky.addColorStop(0, "#a9d8e6");
-    sky.addColorStop(0.58, "#dcefdc");
-    sky.addColorStop(1, "#f5e9bb");
+    sky.addColorStop(0, activeLevel.theme.sky[0]);
+    sky.addColorStop(0.58, activeLevel.theme.sky[1]);
+    sky.addColorStop(1, activeLevel.theme.sky[2]);
     context.fillStyle = sky;
     context.fillRect(camera.x, 0, camera.viewportWidth, WORLD_CONFIG.height);
 
@@ -425,13 +849,18 @@
     }
 
     drawGround();
+    drawRocks();
+    drawPlatforms();
 
     for (let x = Math.floor(camera.x / 620) * 620 - 250; x < camera.x + camera.viewportWidth + 260; x += 620) {
       drawBroadTree(x, groundYAt(x), 0.72 + (Math.sin(x) + 1) * 0.06, Math.sin(time + x * 0.01) * 0.018);
     }
 
-    [0.22, 0.5, 0.78].forEach((position, index) => {
-      drawFertileArea(camera.worldWidth * position, time + index);
+    const visiblePlantingSpots = plantingSpots.length
+      ? plantingSpots
+      : activeLevel.plantingPositions.map((x) => ({ x, planted: false }));
+    visiblePlantingSpots.forEach((spot, index) => {
+      drawFertileArea(spot.x, time + index);
     });
 
     for (let x = Math.floor(camera.x / 120) * 120; x < camera.x + camera.viewportWidth + 80; x += 120) {
@@ -440,47 +869,298 @@
       drawFlower(x + 62, groundYAt(x + 62) - 4, 2.7, phase + 1.4);
     }
 
+    drawSeedItems(time);
+    if (gameState !== GAME_STATE.MENU) drawGoal();
+    drawWind(time);
     drawPlayer(time);
+    drawParticles();
+  }
+
+  function getWindDirection() {
+    if (!activeLevel.wind) return 0;
+    if (!activeLevel.wind.changesEvery) return activeLevel.wind.direction;
+    return Math.floor(levelTime / activeLevel.wind.changesEvery) % 2 === 0
+      ? activeLevel.wind.direction
+      : -activeLevel.wind.direction;
+  }
+
+  function updateHud() {
+    hudLevel.textContent = `LEVEL ${levelIndex + 1} · ${activeLevel.name}`;
+    hudSeeds.textContent = `${carriedSeeds} carried · ${seedsCollected} found`;
+    hudPlanted.textContent = `${plantedSeeds}/${activeLevel.requiredPlants}`;
+    hudLives.textContent = String(lives);
+    hudTimer.hidden = timeRemaining === null;
+    if (timeRemaining !== null) hudTimer.textContent = `${Math.ceil(timeRemaining)}s`;
+
+    const objective = plantedSeeds >= activeLevel.requiredPlants
+      ? "All patches planted — reach the BLOOM marker."
+      : `Collect seeds and plant ${activeLevel.requiredPlants} in the marked patches.`;
+    hudObjective.textContent = objective;
+
+    hudWind.hidden = !activeLevel.wind;
+    if (activeLevel.wind) {
+      const arrow = getWindDirection() < 0 ? "←" : "→";
+      const force = activeLevel.wind.intensity > 45 ? "strong" : "gentle";
+      hudWind.textContent = `Wind ${arrow} · ${force}`;
+    }
+
+    hudShift.hidden = true;
+    if (activeLevel.shiftPeriod) {
+      const phase = levelTime % activeLevel.shiftPeriod;
+      const untilShift = activeLevel.shiftPeriod - phase;
+      if (levelTime > 0 && (phase < 1 || untilShift <= 4)) {
+        hudShift.hidden = false;
+        hudShift.textContent = phase < 1 ? "Platforms shifting!" : `Terrain shifts in ${Math.ceil(untilShift)}s`;
+      }
+    }
+
+    hudFeedback.textContent = feedbackText;
+  }
+
+  function showFeedback(message, duration) {
+    feedbackText = message;
+    feedbackTime = duration || 2;
+    updateHud();
+  }
+
+  function spawnParticles(x, y, count, color, type) {
+    for (let index = 0; index < count; index += 1) {
+      const angle = (Math.PI * 2 * index) / count;
+      const speed = 35 + (index % 3) * 18;
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 22,
+        life: 0.75,
+        maxLife: 0.75,
+        color,
+        size: 2 + (index % 3),
+        rotation: angle,
+        type: type || "spark",
+      });
+    }
+  }
+
+  function updateParticles(deltaSeconds) {
+    for (let index = particles.length - 1; index >= 0; index -= 1) {
+      const particle = particles[index];
+      particle.life -= deltaSeconds;
+      particle.x += particle.vx * deltaSeconds;
+      particle.y += particle.vy * deltaSeconds;
+      particle.vy += 90 * deltaSeconds;
+      particle.rotation += deltaSeconds * 2;
+      if (particle.life <= 0) particles.splice(index, 1);
+    }
+  }
+
+  function playTone(frequency, duration, waveform, volume) {
+    if (!audioContext || !masterGain || audioMuted || audioVolume === 0) return;
+    const oscillator = audioContext.createOscillator();
+    const envelope = audioContext.createGain();
+    const now = audioContext.currentTime;
+    oscillator.type = waveform || "sine";
+    oscillator.frequency.setValueAtTime(frequency, now);
+    envelope.gain.setValueAtTime(0.0001, now);
+    envelope.gain.exponentialRampToValueAtTime(volume || 0.18, now + 0.025);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    oscillator.connect(envelope);
+    envelope.connect(masterGain);
+    oscillator.start(now);
+    oscillator.stop(now + duration + 0.02);
+  }
+
+  function playMusicNote() {
+    const notes = [261.63, 329.63, 392, 329.63, 293.66, 349.23, 440, 349.23];
+    playTone(notes[musicBeat % notes.length], 0.42, "sine", 0.12);
+    if (musicBeat % 4 === 0) playTone(notes[(musicBeat + 2) % notes.length] / 2, 0.7, "triangle", 0.07);
+    musicBeat += 1;
+  }
+
+  function ensureAudio() {
+    if (audioContext) return true;
+    const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextConstructor) {
+      audioToggle.disabled = true;
+      audioToggle.textContent = "AUDIO UNAVAILABLE";
+      return false;
+    }
+
+    audioContext = new AudioContextConstructor();
+    masterGain = audioContext.createGain();
+    masterGain.connect(audioContext.destination);
+    updateAudioSettings();
+    if (audioContext.state === "suspended") {
+      audioContext.resume().catch((error) => console.error("Could not resume game audio.", error));
+    }
+    if (musicTimer === null) {
+      playMusicNote();
+      musicTimer = window.setInterval(playMusicNote, 620);
+    }
+    return true;
+  }
+
+  function updateAudioSettings() {
+    if (masterGain && audioContext) {
+      const gain = audioMuted ? 0 : audioVolume * 0.32;
+      masterGain.gain.setTargetAtTime(gain, audioContext.currentTime, 0.03);
+    }
+    audioToggle.textContent = audioMuted ? "SOUND OFF" : "SOUND ON";
+    audioToggle.setAttribute("aria-pressed", String(audioMuted));
+  }
+
+  function checkSeedCollection(deltaSeconds) {
+    const playerRect = {
+      x: player.x - PLAYER_CONFIG.width / 2,
+      y: player.y,
+      width: PLAYER_CONFIG.width,
+      height: PLAYER_CONFIG.height,
+    };
+
+    seedItems.forEach((seed) => {
+      if (seed.collected) {
+        seed.effectTime += deltaSeconds;
+        return;
+      }
+      const seedY = groundYAt(seed.x) - 43 + Math.sin(levelTime * 3 + seed.phase) * 4;
+      const closestX = clamp(seed.x, playerRect.x, playerRect.x + playerRect.width);
+      const closestY = clamp(seedY, playerRect.y, playerRect.y + playerRect.height);
+      const dx = seed.x - closestX;
+      const dy = seedY - closestY;
+      if (dx * dx + dy * dy > 15 * 15) return;
+
+      seed.collected = true;
+      seed.effectTime = 0;
+      carriedSeeds += 1;
+      seedsCollected += 1;
+      spawnParticles(seed.x, seedY, 10, "#f5d274", "spark");
+      playTone(659.25, 0.18, "sine", 0.2);
+      showFeedback(`Seed collected · ${carriedSeeds} carried`, 2);
+    });
+  }
+
+  function checkPlanting() {
+    if (!player.plantRequested) return;
+    player.plantRequested = false;
+    if (!player.onGround) {
+      showFeedback("Land beside a fertile patch to plant.", 2);
+      return;
+    }
+    const spot = plantingSpots.find((item) => !item.planted && Math.abs(item.x - player.x) <= 82);
+    if (!spot) {
+      showFeedback("Stand by a fertile patch to plant.", 2);
+      return;
+    }
+    if (carriedSeeds === 0) {
+      showFeedback("Collect a seed before planting.", 2);
+      return;
+    }
+
+    spot.planted = true;
+    carriedSeeds -= 1;
+    plantedSeeds += 1;
+    checkpointX = spot.x;
+    spawnParticles(spot.x, groundYAt(spot.x) - 8, 14, "#9acb69", "leaf");
+    playTone(523.25, 0.28, "triangle", 0.18);
+    playTone(783.99, 0.38, "sine", 0.12);
+    showFeedback(`A new sprout took root · ${plantedSeeds}/${activeLevel.requiredPlants}`, 2.8);
+    updateHud();
+  }
+
+  function completeLevel() {
+    if (levelIndex === LEVELS.length - 1) {
+      updateGameState(GAME_STATE.VICTORY);
+      playTone(783.99, 0.6, "triangle", 0.18);
+      return;
+    }
+    updateGameState(GAME_STATE.LEVEL_COMPLETE);
+  }
+
+  function checkLevelGoal() {
+    if (
+      plantedSeeds >= activeLevel.requiredPlants
+      && player.x + PLAYER_CONFIG.width / 2 >= activeLevel.goalX
+    ) {
+      completeLevel();
+    }
+  }
+
+  function loseLife() {
+    lives -= 1;
+    player.velocityX = 0;
+    player.velocityY = 0;
+    player.ridingPlatformId = null;
+    player.x = checkpointX;
+    player.y = groundYAt(player.x) - PLAYER_CONFIG.height;
+    player.onGround = true;
+    positionCamera(player.x);
+    playTone(164.81, 0.35, "triangle", 0.18);
+    if (lives <= 0) {
+      updateGameState(GAME_STATE.GAME_OVER);
+    } else {
+      showFeedback(`Back to the trail · ${lives} ${lives === 1 ? "life" : "lives"} left`, 2.8);
+      updateHud();
+    }
   }
 
   function updateGameState(nextState) {
     gameState = nextState;
     gameShell.dataset.state = nextState.toLowerCase();
     gameMessage.dataset.state = nextState.toLowerCase();
+    if (nextState === GAME_STATE.MENU) {
+      seedItems.length = 0;
+      plantingSpots.length = 0;
+      platformItems.length = 0;
+      particles.length = 0;
+    }
     welcomeCard.hidden = nextState !== GAME_STATE.MENU;
-    gameMessage.hidden = nextState === GAME_STATE.MENU;
-    menuButton.hidden = nextState !== GAME_STATE.GAME_OVER && nextState !== GAME_STATE.LEVEL_COMPLETE;
+    gameMessage.hidden = nextState === GAME_STATE.MENU || nextState === GAME_STATE.PLAYING;
+    gameHud.hidden = nextState !== GAME_STATE.PLAYING && nextState !== GAME_STATE.PAUSED;
+    resumeButton.hidden = nextState !== GAME_STATE.PAUSED;
+    restartButton.hidden = nextState !== GAME_STATE.PAUSED && nextState !== GAME_STATE.GAME_OVER && nextState !== GAME_STATE.VICTORY;
+    nextLevelButton.hidden = nextState !== GAME_STATE.LEVEL_COMPLETE;
+    menuButton.hidden = nextState !== GAME_STATE.PAUSED
+      && nextState !== GAME_STATE.GAME_OVER
+      && nextState !== GAME_STATE.LEVEL_COMPLETE
+      && nextState !== GAME_STATE.VICTORY;
 
     if (nextState !== GAME_STATE.PLAYING) {
       pressedKeys.clear();
       player.jumpRequested = false;
+      player.plantRequested = false;
       touchControlButtons.forEach((button) => button.setAttribute("aria-pressed", "false"));
     }
 
     const messages = {
       [GAME_STATE.PLAYING]: {
-        kicker: "ADVENTURE INITIALIZED",
-        title: "A world to grow into.",
-        copy: "Move with A/D or the arrow keys. Press Space to jump.",
-        hint: "ARROWS / A D MOVE · SPACE JUMP · P / ESC PAUSE",
+        kicker: "ADVENTURE BEGINS",
+        title: activeLevel.name,
+        copy: "Move with A/D or the arrow keys. Space jumps; E plants a seed.",
+        hint: "ARROWS / A D MOVE · SPACE JUMP · E PLANTS · P PAUSE",
       },
       [GAME_STATE.PAUSED]: {
         kicker: "TAKE YOUR TIME",
         title: "Journey paused.",
-        copy: "Press P or Escape whenever you are ready to continue.",
+        copy: "Resume when you are ready, or restart this level.",
         hint: "PRESS P OR ESC TO RESUME",
       },
       [GAME_STATE.GAME_OVER]: {
         kicker: "EVERY ENDING IS A BEGINNING",
         title: "The trail goes on.",
-        copy: "Return to the welcome screen to begin again.",
-        hint: "ADVENTURE COMPLETE",
+        copy: timeRemaining === 0 ? "The objective timer ran out. Try another route." : "You ran out of trail lives. Give it another try.",
+        hint: "RESTART THE LEVEL OR RETURN TO THE MENU",
       },
       [GAME_STATE.LEVEL_COMPLETE]: {
         kicker: "A NEW BEGINNING",
         title: "This patch is blooming.",
-        copy: "Return to the welcome screen whenever you are ready.",
-        hint: "ADVENTURE COMPLETE",
+        copy: `${activeLevel.name} is complete. Continue to the next journey.`,
+        hint: "LEVEL COMPLETE",
+      },
+      [GAME_STATE.VICTORY]: {
+        kicker: "A WORLD IN BLOOM",
+        title: "Nature's Final Journey",
+        copy: "You helped new life take root across every region. Thank you for the journey.",
+        hint: "THE JOURNEY IS COMPLETE",
       },
     };
 
@@ -493,19 +1173,61 @@
     } else {
       controlsHint.textContent = "A CALM LITTLE WORLD TO EXPLORE";
     }
+
+    if (nextState === GAME_STATE.PLAYING || nextState === GAME_STATE.PAUSED) updateHud();
   }
 
-  function startGame() {
-    player.x = camera.worldWidth / 2;
+  function startLevel(index) {
+    levelIndex = clamp(index, 0, LEVELS.length - 1);
+    activeLevel = LEVELS[levelIndex];
+    camera.worldWidth = Math.max(activeLevel.worldWidth, camera.viewportWidth);
+    seedItems.length = 0;
+    activeLevel.seedPositions.forEach((x, seedIndex) => {
+      seedItems.push({ id: `seed-${seedIndex}`, x, phase: seedIndex * 1.7, collected: false, effectTime: 0 });
+    });
+    plantingSpots.length = 0;
+    activeLevel.plantingPositions.forEach((x, spotIndex) => {
+      plantingSpots.push({ id: `patch-${spotIndex}`, x, planted: false });
+    });
+    platformItems.length = 0;
+    activeLevel.platforms.forEach((platform) => {
+      platformItems.push({
+        ...platform,
+        baseX: platform.x,
+        baseY: platform.y,
+        previousX: platform.x,
+        previousY: platform.y,
+        deltaX: 0,
+        deltaY: 0,
+        type: "platform",
+        active: true,
+      });
+    });
+    particles.length = 0;
+    levelTime = 0;
+    timeRemaining = activeLevel.timeLimit;
+    carriedSeeds = 0;
+    seedsCollected = 0;
+    plantedSeeds = 0;
+    lives = 3;
+    checkpointX = activeLevel.startX;
+    feedbackText = "";
+    feedbackTime = 0;
+    player.x = activeLevel.startX;
     player.y = groundYAt(player.x) - PLAYER_CONFIG.height;
     player.velocityX = 0;
     player.velocityY = 0;
     player.facing = 1;
     player.onGround = true;
     player.jumpRequested = false;
+    player.plantRequested = false;
+    player.ridingPlatformId = null;
     player.animationTime = 0;
+    levelSelect.value = String(levelIndex);
     positionCamera(player.x);
     updateGameState(GAME_STATE.PLAYING);
+    updateHud();
+    ensureAudio();
   }
 
   function frame(timestamp) {
@@ -518,8 +1240,24 @@
     lastFrameTime = timestamp;
 
     if (gameState === GAME_STATE.PLAYING) {
-      updatePlayer(deltaSeconds);
-      positionCamera(player.x);
+      levelTime += deltaSeconds;
+      if (timeRemaining !== null) {
+        timeRemaining = Math.max(0, timeRemaining - deltaSeconds);
+        if (timeRemaining === 0) {
+          updateGameState(GAME_STATE.GAME_OVER);
+          playTone(130.81, 0.6, "triangle", 0.2);
+        }
+      }
+
+      if (gameState === GAME_STATE.PLAYING) {
+        updatePlatforms();
+        updatePlayer(deltaSeconds);
+        updateParticles(deltaSeconds);
+        feedbackTime = Math.max(0, feedbackTime - deltaSeconds);
+        if (feedbackTime === 0) feedbackText = "";
+        positionCamera(player.x);
+        updateHud();
+      }
     }
 
     drawLandscape(elapsedTime);
@@ -529,19 +1267,50 @@
   // Input
   function bindInput() {
     document.querySelector("#start-button").addEventListener("click", () => {
-      startGame();
+      startLevel(Number(levelSelect.value));
+    });
+
+    levelSelect.addEventListener("change", () => {
+      if (gameState !== GAME_STATE.MENU) return;
+      levelIndex = clamp(Number(levelSelect.value), 0, LEVELS.length - 1);
+      activeLevel = LEVELS[levelIndex];
+      camera.worldWidth = Math.max(activeLevel.worldWidth, camera.viewportWidth);
+      positionCamera(camera.worldWidth / 2);
+      drawLandscape(elapsedTime);
     });
 
     menuButton.addEventListener("click", () => {
       updateGameState(GAME_STATE.MENU);
     });
 
+    resumeButton.addEventListener("click", () => updateGameState(GAME_STATE.PLAYING));
+    restartButton.addEventListener("click", () => startLevel(levelIndex));
+    nextLevelButton.addEventListener("click", () => startLevel(levelIndex + 1));
+    plantButton.addEventListener("click", () => {
+      if (gameState === GAME_STATE.PLAYING) player.plantRequested = true;
+    });
+
+    audioToggle.addEventListener("click", () => {
+      ensureAudio();
+      audioMuted = !audioMuted;
+      updateAudioSettings();
+    });
+    volumeControl.addEventListener("input", () => {
+      audioVolume = Number(volumeControl.value) / 100;
+      if (!audioContext && audioVolume > 0) ensureAudio();
+      updateAudioSettings();
+    });
+
     window.addEventListener("keydown", (event) => {
       const key = event.key.toLowerCase();
-      pressedKeys.add(key);
+      const movementKey = ["arrowleft", "arrowright", "a", "d"].includes(key);
+      if (gameState === GAME_STATE.PLAYING && movementKey) pressedKeys.add(key);
 
       if (key === " " && !event.repeat && gameState === GAME_STATE.PLAYING) {
         player.jumpRequested = true;
+      }
+      if (key === "e" && !event.repeat && gameState === GAME_STATE.PLAYING) {
+        player.plantRequested = true;
       }
 
       if (!event.repeat && (key === "escape" || key === "p")) {
@@ -552,7 +1321,7 @@
         }
       }
 
-      if (["arrowleft", "arrowright", "arrowup", "arrowdown", " "].includes(key)) {
+      if (gameState === GAME_STATE.PLAYING && ["arrowleft", "arrowright", "arrowup", "arrowdown", " "].includes(key)) {
         event.preventDefault();
       }
     });
@@ -581,6 +1350,8 @@
         event.preventDefault();
         if (action === "jump") {
           player.jumpRequested = true;
+        } else if (action === "plant") {
+          player.plantRequested = true;
         } else {
           pressedKeys.add(action);
         }
@@ -595,6 +1366,8 @@
         if (event.detail !== 0 || gameState !== GAME_STATE.PLAYING) return;
         if (action === "jump") {
           player.jumpRequested = true;
+        } else if (action === "plant") {
+          player.plantRequested = true;
         } else {
           pressedKeys.add(action);
           window.setTimeout(() => pressedKeys.delete(action), 140);
