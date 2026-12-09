@@ -76,17 +76,23 @@
       startX: 120,
       goalX: 3560,
       requiredPlants: 3,
-      seedPositions: [480, 1480, 2040, 2740, 3220],
+      seedPositions: [480, 1430, { x: 1550, y: 342 }, 2040, 2740, 3220],
       plantingPositions: [820, 1740, 2810],
       gaps: [[1080, 1250], [2140, 2320]],
-      rocks: [{ x: 1510, width: 76, height: 48 }, { x: 2910, width: 92, height: 62 }],
+      rocks: [
+        { x: 640, width: 68, height: 44 },
+        { x: 1510, width: 76, height: 48 },
+        { x: 2910, width: 92, height: 62 },
+      ],
       platforms: [
         { id: "forest-bridge-a", x: 1060, y: 436, width: 230, height: 14 },
+        { id: "forest-canopy", x: 1475, y: 392, width: 150, height: 14 },
         { id: "forest-bridge-b", x: 2120, y: 430, width: 245, height: 14 },
       ],
       wind: null,
       timeLimit: null,
       shiftPeriod: null,
+      introHint: "Leap over mossy boulders and cross the forest bridges.",
       theme: { sky: ["#a9cbd0", "#d5e2c7", "#e9d8a8"], ground: ["#789a61", "#5f8150", "#405f3f"] },
     },
     {
@@ -883,6 +889,10 @@
       context.beginPath();
       context.ellipse(rock.x + rock.width * 0.36, rock.y + rock.height * 0.28, rock.width * 0.23, rock.height * 0.12, -0.4, 0, Math.PI * 2);
       context.fillStyle = "rgb(255 255 255 / 18%)";
+      context.fill();
+      context.beginPath();
+      context.roundRect(rock.x + 6, rock.y, rock.width - 12, 6, 4);
+      context.fillStyle = "rgb(118 156 84 / 70%)";
       context.fill();
       context.strokeStyle = "rgb(41 55 42 / 40%)";
       context.lineWidth = 2;
