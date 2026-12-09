@@ -1,0 +1,351 @@
+:root {
+  color-scheme: light;
+  font-family: "DM Sans", "Segoe UI", sans-serif;
+  color: #193d2d;
+  background: #e7f2d8;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  padding: clamp(12px, 2.5vw, 30px);
+}
+
+button,
+a {
+  font: inherit;
+}
+
+.game-shell {
+  position: relative;
+  isolation: isolate;
+  width: min(1440px, 100%);
+  min-height: min(540px, calc(100vh - 60px));
+  height: min(820px, calc(100vh - 60px));
+  max-height: 900px;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid rgb(49 91 61 / 9%);
+  border-radius: 24px;
+  background: linear-gradient(180deg, #cce8ec 0%, #e8efda 66%, #b4d488 100%);
+  box-shadow: 0 24px 80px rgb(52 83 48 / 13%), 0 3px 12px rgb(52 83 48 / 8%);
+}
+
+.landscape {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.game-shell::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(241 245 223 / 35%), transparent 68%),
+    linear-gradient(180deg, rgb(255 255 255 / 13%), transparent 20%, transparent 76%, rgb(33 79 42 / 10%));
+  content: "";
+  pointer-events: none;
+}
+
+.topbar,
+.bottom-bar {
+  position: absolute;
+  right: clamp(20px, 5vw, 66px);
+  left: clamp(20px, 5vw, 66px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.topbar {
+  top: clamp(22px, 4vw, 42px);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #244b34;
+  font-family: "Manrope", "Segoe UI", sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.095em;
+  text-decoration: none;
+}
+
+.brand-mark {
+  display: grid;
+  width: 31px;
+  height: 31px;
+  place-items: center;
+  border: 1px solid rgb(40 91 57 / 18%);
+  border-radius: 50%;
+  color: #46804d;
+  font-size: 17px;
+}
+
+.topbar-note,
+.bottom-bar {
+  color: rgb(39 71 50 / 70%);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+}
+
+.welcome-card {
+  position: absolute;
+  top: 50%;
+  left: clamp(34px, 12vw, 170px);
+  width: min(460px, calc(100% - 68px));
+  transform: translateY(-45%);
+  animation: arrive 700ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 20px;
+  color: #47704c;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.19em;
+}
+
+.eyebrow-dot,
+.location-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #82a854;
+  box-shadow: 0 0 0 4px rgb(130 168 84 / 16%);
+}
+
+h1 {
+  margin: 0;
+  color: #214b35;
+  font-family: "Manrope", "Segoe UI", sans-serif;
+  font-size: clamp(58px, 9.5vw, 108px);
+  font-weight: 800;
+  letter-spacing: -0.085em;
+  line-height: 0.86;
+}
+
+h1 span {
+  color: #547e48;
+}
+
+.intro {
+  margin: 24px 0 27px;
+  color: #47634b;
+  font-size: clamp(14px, 1.6vw, 17px);
+  line-height: 1.75;
+}
+
+.start-button {
+  display: inline-flex;
+  min-width: 190px;
+  min-height: 56px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  padding: 0 19px 0 23px;
+  border: 0;
+  border-radius: 10px;
+  background: #315d3d;
+  box-shadow: 0 8px 18px rgb(44 86 55 / 21%);
+  color: #fffef4;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  transition: background 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.start-button:hover {
+  transform: translateY(-2px);
+  background: #244c31;
+  box-shadow: 0 11px 22px rgb(44 86 55 / 25%);
+}
+
+.start-button:active {
+  transform: translateY(0);
+}
+
+.start-button:focus-visible,
+.text-button:focus-visible,
+.brand:focus-visible {
+  outline: 3px solid #d5a74a;
+  outline-offset: 4px;
+}
+
+.button-arrow {
+  font-size: 19px;
+  font-weight: 400;
+}
+
+.fine-print {
+  margin: 17px 0 0;
+  color: rgb(57 82 59 / 68%);
+  font-size: 11px;
+}
+
+.bottom-bar {
+  bottom: clamp(22px, 4vw, 38px);
+  min-height: 15px;
+}
+
+.location {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.location-dot {
+  width: 6px;
+  height: 6px;
+}
+
+.phase-note {
+  color: rgb(39 71 50 / 66%);
+}
+
+.phase-note span {
+  margin: 0 5px;
+}
+
+.game-message {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(420px, calc(100% - 40px));
+  padding: 34px;
+  transform: translate(-50%, -40%);
+  border: 1px solid rgb(255 255 255 / 68%);
+  border-radius: 18px;
+  background: rgb(248 248 231 / 82%);
+  box-shadow: 0 18px 55px rgb(40 71 43 / 12%);
+  text-align: center;
+  backdrop-filter: blur(12px);
+  animation: arrive 350ms ease both;
+}
+
+.game-message[hidden] {
+  display: none;
+}
+
+.message-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  margin: 0 auto 15px;
+  place-items: center;
+  border-radius: 50%;
+  background: #e3edcf;
+  color: #56804b;
+  font-size: 22px;
+}
+
+.message-kicker {
+  margin: 0 0 9px;
+  color: #64805a;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+}
+
+.game-message h2 {
+  margin: 0;
+  color: #244a34;
+  font-family: "Manrope", "Segoe UI", sans-serif;
+  font-size: clamp(24px, 5vw, 34px);
+  letter-spacing: -0.055em;
+}
+
+.message-copy {
+  margin: 12px 0 0;
+  color: #60725a;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.text-button {
+  margin-top: 21px;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  color: #315d3d;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.text-button[hidden] {
+  display: none;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 9px;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@media (max-width: 620px) {
+  body {
+    padding: 0;
+  }
+
+  .game-shell {
+    min-height: 560px;
+    height: 100svh;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .topbar,
+  .bottom-bar {
+    right: 22px;
+    left: 22px;
+  }
+
+  .topbar-note,
+  .controls-hint {
+    display: none;
+  }
+
+  .welcome-card {
+    top: 47%;
+    left: 28px;
+    width: calc(100% - 56px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
