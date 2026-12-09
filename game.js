@@ -15,6 +15,7 @@
     height: 720,
     minimumWidth: 3200,
     groundY: 514,
+    plantRadius: 82,
   });
 
   const PLAYER_CONFIG = Object.freeze({
@@ -734,10 +735,21 @@
     const groundY = groundYAt(x);
     const spot = plantingSpots.find((item) => item.x === x);
     const isPlanted = Boolean(spot && spot.planted);
+    const inRange = gameState === GAME_STATE.PLAYING && !isPlanted && Math.abs(x - player.x) <= WORLD_CONFIG.plantRadius;
+
     context.beginPath();
     context.ellipse(x, groundY + 2, isPlanted ? 84 : 78, 16, 0, 0, Math.PI * 2);
     context.fillStyle = isPlanted ? "rgb(93 140 64 / 35%)" : "rgb(63 104 53 / 24%)";
     context.fill();
+
+    if (inRange) {
+      const pulse = 1 + Math.sin(elapsedTime * 5) * 0.04;
+      context.beginPath();
+      context.ellipse(x, groundY + 1, 82 * pulse, 18 * pulse, 0, 0, Math.PI * 2);
+      context.strokeStyle = carriedSeeds > 0 ? "rgb(245 210 116 / 90%)" : "rgb(255 255 240 / 65%)";
+      context.lineWidth = 2;
+      context.stroke();
+    }
 
     context.beginPath();
     context.ellipse(x, groundY - 1, 68, 12, 0, 0, Math.PI * 2);
@@ -755,13 +767,37 @@
       context.lineWidth = 2;
       context.beginPath();
       context.moveTo(sproutX, sproutY);
-      context.lineTo(sproutX, sproutY - (isPlanted ? 19 : 12));
+      context.lineTo(sproutX, sproutY - (isPlanted ? 22 : 12));
       context.stroke();
       context.fillStyle = "#7faa55";
       context.beginPath();
       context.ellipse(sproutX - 4, sproutY - 9, 5, 2.5, -0.5, 0, Math.PI * 2);
       context.ellipse(sproutX + 4, sproutY - 12, 5, 2.5, 0.5, 0, Math.PI * 2);
       context.fill();
+
+      if (isPlanted) {
+        context.fillStyle = index % 2 === 0 ? "#f8df89" : "#fff4cf";
+        context.beginPath();
+        context.arc(sproutX, sproutY - 23, 3.2, 0, Math.PI * 2);
+        context.fill();
+      }
+    }
+
+    if (inRange) {
+      const label = carriedSeeds > 0 ? "E · PLANT" : "NEED SEED";
+      context.save();
+      context.font = "700 10px sans-serif";
+      const labelWidth = context.measureText(label).width + 16;
+      const boxY = groundY - 62 + Math.sin(elapsedTime * 4) * 2;
+      context.fillStyle = carriedSeeds > 0 ? "rgb(49 93 61 / 92%)" : "rgb(90 80 58 / 88%)";
+      context.beginPath();
+      context.roundRect(x - labelWidth / 2, boxY, labelWidth, 20, 10);
+      context.fill();
+      context.fillStyle = "#fffef4";
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillText(label, x, boxY + 10.5);
+      context.restore();
     }
   }
 
@@ -1157,7 +1193,7 @@
   }
 
   function getNearbyUnplantedSpot() {
-    return plantingSpots.find((item) => !item.planted && Math.abs(item.x - player.x) <= 82) || null;
+    return plantingSpots.find((item) => !item.planted && Math.abs(item.x - player.x) <= WORLD_CONFIG.plantRadius) || null;
   }
 
   function checkSeedDrop() {
