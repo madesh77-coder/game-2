@@ -37,14 +37,17 @@
       startX: 120,
       goalX: 3070,
       requiredPlants: 3,
-      seedPositions: [450, 1120, 1870, 2640],
+      seedPositions: [450, 1120, 1870, { x: 2130, y: 392 }, 2640],
       plantingPositions: [820, 1620, 2440],
       gaps: [],
       rocks: [],
-      platforms: [],
+      platforms: [
+        { id: "awakening-perch", x: 2050, y: 446, width: 160, height: 14 },
+      ],
       wind: null,
       timeLimit: null,
       shiftPeriod: null,
+      introHint: "Collect golden seeds and plant 3 in fertile patches.",
       theme: { sky: ["#a9d8e6", "#dcefdc", "#f5e9bb"], ground: ["#91bd67", "#79a950", "#527d43"] },
     },
     {
@@ -893,18 +896,31 @@
   function drawGoal() {
     const x = activeLevel.goalX;
     const y = groundYAt(x);
+    const goalReady = plantedSeeds >= activeLevel.requiredPlants;
+    const wave = goalReady ? Math.sin(elapsedTime * 5) * 3 : 0;
+
+    if (goalReady) {
+      const glow = context.createRadialGradient(x + 12, y - 78, 4, x + 12, y - 78, 52);
+      glow.addColorStop(0, "rgb(255 233 145 / 55%)");
+      glow.addColorStop(1, "rgb(255 233 145 / 0%)");
+      context.fillStyle = glow;
+      context.beginPath();
+      context.arc(x + 12, y - 78, 52, 0, Math.PI * 2);
+      context.fill();
+    }
+
     context.fillStyle = "#785d3d";
     context.fillRect(x - 2, y - 94, 4, 94);
     context.beginPath();
     context.moveTo(x + 2, y - 92);
-    context.lineTo(x + 46, y - 80);
+    context.lineTo(x + 48, y - 80 + wave);
     context.lineTo(x + 2, y - 66);
     context.closePath();
-    context.fillStyle = "#e9c66e";
+    context.fillStyle = goalReady ? "#e9c66e" : "#b9b498";
     context.fill();
     context.fillStyle = "#fff4d6";
     context.font = "700 10px sans-serif";
-    context.fillText("BLOOM", x + 7, y - 78);
+    context.fillText(goalReady ? "BLOOM" : `${plantedSeeds}/${activeLevel.requiredPlants}`, x + 7, y - 77 + wave * 0.4);
   }
 
   function drawWind(time) {
@@ -1441,6 +1457,7 @@
     levelSelect.value = String(levelIndex);
     positionCamera(player.x);
     updateGameState(GAME_STATE.PLAYING);
+    if (activeLevel.introHint) showFeedback(activeLevel.introHint, 3.6);
     updateHud();
     ensureAudio();
   }
