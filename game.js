@@ -101,18 +101,19 @@
       startX: 120,
       goalX: 3860,
       requiredPlants: 3,
-      seedPositions: [460, 1510, 2260, 2930, 3600],
+      seedPositions: [460, { x: 1255, y: 342 }, 1510, 2260, 2930, 3600],
       plantingPositions: [830, 1800, 2900],
       gaps: [[1160, 1340], [2390, 2550], [3200, 3370]],
       rocks: [],
       platforms: [
-        { id: "valley-shift-a", x: 1130, y: 438, width: 250, height: 16, shift: { lowY: 438, highY: 410 } },
-        { id: "valley-shift-b", x: 2360, y: 432, width: 270, height: 16, shift: { lowY: 432, highY: 410 } },
+        { id: "valley-shift-a", x: 1130, y: 454, width: 250, height: 16, shift: { lowY: 454, highY: 396 } },
+        { id: "valley-shift-b", x: 2360, y: 448, width: 270, height: 16, shift: { lowY: 448, highY: 396 } },
         { id: "valley-bridge-c", x: 3170, y: 438, width: 235, height: 16, motion: { axis: "x", range: 55, speed: 0.48, phase: 2 } },
       ],
-      wind: null,
+      wind: { direction: -1, intensity: 28 },
       timeLimit: 200,
-      shiftPeriod: 18,
+      shiftPeriod: 12,
+      introHint: "Watch the shift warning and time your crossings against the valley wind.",
       theme: { sky: ["#b2d8d9", "#e4e6cc", "#f1d8a3"], ground: ["#a6b766", "#8b9954", "#626d45"] },
     },
     {
@@ -856,6 +857,8 @@
   }
 
   function drawPlatforms() {
+    const shiftPhase = activeLevel.shiftPeriod ? levelTime % activeLevel.shiftPeriod : 0;
+    const shiftWarning = Boolean(activeLevel.shiftPeriod && levelTime > 0 && (shiftPhase < 1 || activeLevel.shiftPeriod - shiftPhase <= 4));
     platformItems.forEach((platform) => {
       if (!platform.active) return;
       context.beginPath();
@@ -868,7 +871,7 @@
       context.fill();
       context.beginPath();
       context.roundRect(platform.x + 3, platform.y - 5, platform.width - 6, 6, 4);
-      context.fillStyle = "#9dc66b";
+      context.fillStyle = platform.shift && shiftWarning ? "#e4b85e" : "#9dc66b";
       context.fill();
       context.strokeStyle = "rgb(255 255 255 / 25%)";
       context.lineWidth = 1;
