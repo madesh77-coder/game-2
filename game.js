@@ -122,18 +122,19 @@
       startX: 120,
       goalX: 4410,
       requiredPlants: 4,
-      seedPositions: [430, 1320, 2020, 2820, 3610, 4040],
+      seedPositions: [430, 1320, 2020, 2820, { x: 3395, y: 334 }, 3610, 4040],
       plantingPositions: [820, 1710, 2710, 3750],
       gaps: [[1030, 1190], [2150, 2310], [3290, 3450]],
       rocks: [{ x: 1510, width: 82, height: 56 }, { x: 3020, width: 96, height: 68 }],
       platforms: [
         { id: "final-bridge-a", x: 1000, y: 436, width: 250, height: 16, motion: { axis: "x", range: 46, speed: 0.48, phase: 0.4 } },
-        { id: "final-bridge-b", x: 2120, y: 430, width: 265, height: 16, shift: { lowY: 430, highY: 408 } },
+        { id: "final-bridge-b", x: 2120, y: 446, width: 265, height: 16, shift: { lowY: 446, highY: 396 } },
         { id: "final-bridge-c", x: 3260, y: 436, width: 270, height: 16, motion: { axis: "y", range: 42, speed: 0.54, phase: 1.2 } },
       ],
       wind: { direction: 1, intensity: 38, changesEvery: 22 },
       timeLimit: 260,
       shiftPeriod: 16,
+      introHint: "Plant 4 patches through shifting terrain and changing winds.",
       theme: { sky: ["#9bcbd5", "#d9e8cf", "#f4d18e"], ground: ["#91b462", "#6f914e", "#425f3c"] },
     },
   ];
@@ -1310,11 +1311,18 @@
   }
 
   function completeLevel() {
+    const goalY = groundYAt(activeLevel.goalX);
+    spawnParticles(activeLevel.goalX + 16, goalY - 72, 18, "#f5d274", "spark");
+    spawnParticles(activeLevel.goalX + 16, goalY - 46, 14, "#9acb69", "leaf");
     if (levelIndex === LEVELS.length - 1) {
       updateGameState(GAME_STATE.VICTORY);
-      playTone(783.99, 0.6, "triangle", 0.18);
+      playTone(523.25, 0.25, "triangle", 0.14);
+      playTone(659.25, 0.35, "sine", 0.14);
+      playTone(783.99, 0.55, "triangle", 0.18);
       return;
     }
+    playTone(587.33, 0.22, "triangle", 0.14);
+    playTone(880, 0.35, "sine", 0.14);
     updateGameState(GAME_STATE.LEVEL_COMPLETE);
   }
 
