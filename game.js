@@ -482,7 +482,7 @@
 
     const halfWidth = PLAYER_CONFIG.width / 2;
     const horizontalRect = getPlayerRect();
-    getSolidObjects().forEach((solid) => {
+    getRockRects().forEach((solid) => {
       if (!rectsOverlap(horizontalRect, solid)) return;
       if (preRideX + halfWidth <= solid.x || (horizontalDelta > 0 && previousX + halfWidth <= solid.x)) {
         player.x = solid.x - halfWidth;
@@ -503,7 +503,7 @@
     let landed = false;
     const verticalRect = getPlayerRect();
 
-    getSolidObjects().forEach((solid) => {
+    getRockRects().forEach((solid) => {
       if (verticalRect.x >= solid.x + solid.width || verticalRect.x + verticalRect.width <= solid.x) return;
       const nextBottom = player.y + PLAYER_CONFIG.height;
       const topTolerance = solid.type === "platform" ? Math.max(5, Math.abs(solid.deltaY) + 3) : 2;
@@ -512,7 +512,7 @@
         player.velocityY = 0;
         player.ridingPlatformId = solid.type === "platform" ? solid.id : null;
         landed = true;
-      } else if (player.velocityY < 0 && previousY >= solid.y + solid.height && player.y <= solid.y + solid.height) {
+      } else if (solid.type === "rock" && player.velocityY < 0 && previousY >= solid.y + solid.height && player.y <= solid.y + solid.height) {
         player.y = solid.y + solid.height;
         player.velocityY = 0;
       }

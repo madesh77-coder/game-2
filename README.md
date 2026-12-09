@@ -9,18 +9,19 @@ Open `index.html` in a modern browser. No build step, server, or external depend
 ## Features
 
 - Five selectable levels, from the beginner-friendly Seed Awakening to Nature's Final Journey.
-- Responsive keyboard and touch movement, jumping, gravity, and solid ground/platform/rock collisions.
-- Collectible seeds, planting patches, checkpoints, lives, and level objectives.
+- Responsive keyboard and touch movement, jumping with coyote time and jump buffering, gravity, one-way bridge platforms, and solid ground/rock collisions.
+- Collectible and droppable seeds, fertile planting patches with proximity cues, checkpoints, lives, score tracking, and level objectives.
 - Wind forces and visual effects, moving platforms, shifting platforms, and timed challenges.
 - Pause, resume, restart, level-complete, game-over, and victory screens.
-- Responsive HUD, animated landscape and player, collection/planting effects, and synthesized music and sound effects with mute and volume controls.
+- Responsive HUD with score, timer, and mobile pause button, animated landscape and player, collection/planting effects, and synthesized music and sound effects with mute and volume controls.
 
 ## Controls
 
 - **Left / Right Arrow** or **A / D:** Move.
-- **Space:** Jump.
+- **Space / Up Arrow / W:** Jump.
 - **E:** Plant a carried seed while standing beside a fertile patch.
-- **P** or **Escape:** Pause or resume.
+- **Q:** Drop a carried seed onto solid ground along the trail.
+- **P**, **Escape**, or **PAUSE** button: Pause or resume.
 - **Touch screens:** Use the on-screen direction, plant, and jump buttons.
 - **Audio controls:** Toggle sound or adjust volume from the top bar.
 
@@ -68,4 +69,12 @@ Seed Journey was initially built across 5 baseline commits (`ac14d82` through `5
 
 ## Play tips
 
-Collect a seed before trying to plant it. Stand near a fertile patch and press **E** (or tap **PLANT**). Plant the required number of seeds, then reach the **BLOOM** marker to complete the level. Planted patches become checkpoints. Use moving platforms to cross gaps, and watch the HUD for wind, shifting terrain, and countdown warnings.
+Collect a seed before trying to plant it. Stand near a fertile patch until the **E · PLANT** cue appears and press **E** (or tap **PLANT**). Plant the required number of seeds, then reach the **BLOOM** marker to complete the level. Planted patches become checkpoints. Use moving and shifting platforms to cross gaps, and watch the HUD for wind, shifting terrain, and countdown warnings.
+
+## Validation
+
+Verified locally in headless Chrome across desktop (`1280x800`) and mobile (`375x667` touch) viewports with zero console errors or uncaught exceptions:
+
+- All 5 levels (`Seed Awakening`, `Windy Meadows`, `Rocky Forest`, `Shifting Valley`, and `Nature's Final Journey`) playable through completion and victory.
+- Movement, jumping, seed pickup, trail seed dropping (`Q`), fertile patch planting (`E`), rock collision, one-way platform landing, wind physics, score, and countdown timers verified.
+- Pause, resume, restart, game-over, level-complete, victory, audio controls, and responsive mobile touch layout verified.
