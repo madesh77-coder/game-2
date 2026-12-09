@@ -1,7 +1,9 @@
 (() => {
   "use strict";
 
-  // Game configuration
+  // =========================================================================
+  // 1. Configuration & Level Definitions
+  // =========================================================================
   const GAME_CONFIG = Object.freeze({
     canvasSelector: "#landscape",
     reducedMotionQuery: "(prefers-reduced-motion: reduce)",
@@ -122,7 +124,9 @@
     },
   ];
 
-  // Game state
+  // =========================================================================
+  // 2. Game State & Runtime References
+  // =========================================================================
   const GAME_STATE = Object.freeze({
     MENU: "MENU",
     PLAYING: "PLAYING",
@@ -217,7 +221,68 @@
     { x: 0.82, y: 175, size: 0.92, speed: 5.5 },
   ];
 
-  // Rendering and canvas sizing
+  // =========================================================================
+  // 3. Math, Geometry & World Helpers
+  // =========================================================================
+  function clamp(value, minimum, maximum) {
+    return Math.max(minimum, Math.min(maximum, value));
+  }
+
+  function approach(value, target, amount) {
+    if (value < target) return Math.min(value + amount, target);
+    return Math.max(value - amount, target);
+  }
+
+  function rectsOverlap(a, b) {
+    return a.x < b.x + b.width
+      && a.x + a.width > b.x
+      && a.y < b.y + b.height
+      && a.y + a.height > b.y;
+  }
+
+  function getPlayerRect(x = player.x, y = player.y) {
+    return {
+      x: x - PLAYER_CONFIG.width / 2,
+      y,
+      width: PLAYER_CONFIG.width,
+      height: PLAYER_CONFIG.height,
+    };
+  }
+
+  function resetPlayerState(x, facing = 1) {
+    player.x = x;
+    player.y = groundYAt(x) - PLAYER_CONFIG.height;
+    player.velocityX = 0;
+    player.velocityY = 0;
+    player.facing = facing;
+    player.onGround = true;
+    player.jumpRequested = false;
+    player.plantRequested = false;
+    player.ridingPlatformId = null;
+    player.animationTime = 0;
+  }
+
+  function getSeedY(seed, time) {
+    const baseY = seed.y !== undefined ? seed.y : groundYAt(seed.x) - 43;
+    return baseY + Math.sin(time * 3 + seed.phase) * 4;
+  }
+
+  function getWindDirection() {
+    if (!activeLevel.wind) return 0;
+    if (!activeLevel.wind.changesEvery) return activeLevel.wind.direction;
+    return Math.floor(levelTime / activeLevel.wind.changesEvery) % 2 === 0
+      ? activeLevel.wind.direction
+      : -activeLevel.wind.direction;
+  }
+
+  function positionCamera(targetX) {
+    camera.x = clamp(
+      targetX - camera.viewportWidth / 2,
+      0,
+      camera.worldWidth - camera.viewportWidth,
+    );
+  }
+
   function resizeCanvas() {
     const bounds = canvas.getBoundingClientRect();
     pixelRatio = Math.min(window.devicePixelRatio || 1, GAME_CONFIG.maxPixelRatio);
@@ -235,18 +300,6 @@
     canvas.height = Math.round(height * pixelRatio);
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     drawLandscape(elapsedTime);
-  }
-
-  function positionCamera(targetX) {
-    camera.x = clamp(
-      targetX - camera.viewportWidth / 2,
-      0,
-      camera.worldWidth - camera.viewportWidth,
-    );
-  }
-
-  function clamp(value, minimum, maximum) {
-    return Math.max(minimum, Math.min(maximum, value));
   }
 
   function drawCloud(x, y, scale) {
@@ -292,11 +345,6 @@
     return getGroundSegments().find(([start, end]) => x >= start && x <= end) || null;
   }
 
-  function approach(value, target, amount) {
-    if (value < target) return Math.min(value + amount, target);
-    return Math.max(value - amount, target);
-  }
-
   function getRockRects() {
     return activeLevel.rocks.map((rock) => ({
       id: `rock-${rock.x}`,
@@ -314,13 +362,9 @@
     return [...platformItems.filter((platform) => platform.active), ...getRockRects()];
   }
 
-  function rectsOverlap(a, b) {
-    return a.x < b.x + b.width
-      && a.x + a.width > b.x
-      && a.y < b.y + b.height
-      && a.y + a.height > b.y;
-  }
-
+  // =========================================================================
+  // 4. Physics & Entity Updates
+  // =========================================================================
   function updatePlatforms() {
     const shiftPhase = activeLevel.shiftPeriod ? levelTime % activeLevel.shiftPeriod : 0;
     platformItems.forEach((platform) => {
@@ -371,9 +415,7 @@
     player.velocityX = approach(player.velocityX, targetVelocity, acceleration * deltaSeconds);
     if (direction !== 0) player.facing = direction;
     if (activeLevel.wind) {
-      const windDirection = activeLevel.wind.changesEvery
-        ? (Math.floor(levelTime / activeLevel.wind.changesEvery) % 2 === 0 ? activeLevel.wind.direction : -activeLevel.wind.direction)
-        : activeLevel.wind.direction;
+      const windDirection = getWindDirection();
       const windScale = player.onGround ? 0.28 : 1;
       player.velocityX += windDirection * activeLevel.wind.intensity * windScale * deltaSeconds;
       player.velocityX = clamp(player.velocityX, -PLAYER_CONFIG.moveSpeed, PLAYER_CONFIG.moveSpeed);
@@ -393,12 +435,7 @@
     const horizontalDelta = player.velocityX * deltaSeconds;
     player.x = clamp(player.x + horizontalDelta, PLAYER_CONFIG.width / 2, camera.worldWidth - PLAYER_CONFIG.width / 2);
 
-    const horizontalRect = {
-      x: player.x - PLAYER_CONFIG.width / 2,
-      y: player.y,
-      width: PLAYER_CONFIG.width,
-      height: PLAYER_CONFIG.height,
-    };
+    const horizontalRect = getPlayerRect();
     getSolidObjects().forEach((solid) => {
       if (!rectsOverlap(horizontalRect, solid)) return;
       if (horizontalDelta > 0 && previousX + PLAYER_CONFIG.width / 2 <= solid.x) {
@@ -413,12 +450,7 @@
 
     player.y += player.velocityY * deltaSeconds;
     let landed = false;
-    const verticalRect = {
-      x: player.x - PLAYER_CONFIG.width / 2,
-      y: player.y,
-      width: PLAYER_CONFIG.width,
-      height: PLAYER_CONFIG.height,
-    };
+    const verticalRect = getPlayerRect();
 
     getSolidObjects().forEach((solid) => {
       if (verticalRect.x >= solid.x + solid.width || verticalRect.x + verticalRect.width <= solid.x) return;
@@ -457,6 +489,9 @@
     if (player.y > WORLD_CONFIG.height + 110) loseLife();
   }
 
+  // =========================================================================
+  // 5. Canvas Rendering
+  // =========================================================================
   function drawGround() {
     const ground = context.createLinearGradient(0, WORLD_CONFIG.groundY, 0, WORLD_CONFIG.height);
     ground.addColorStop(0, activeLevel.theme.ground[0]);
@@ -683,7 +718,7 @@
     seedItems.forEach((seed) => {
       if (seed.collected && seed.effectTime > 0.3) return;
       const x = seed.x;
-      const y = groundYAt(x) - 43 + Math.sin(time * 3 + seed.phase) * 4;
+      const y = getSeedY(seed, time);
       const scale = seed.collected ? Math.max(0, 1 - seed.effectTime / 0.3) : 1;
       context.save();
       context.translate(x, y);
@@ -876,14 +911,9 @@
     drawParticles();
   }
 
-  function getWindDirection() {
-    if (!activeLevel.wind) return 0;
-    if (!activeLevel.wind.changesEvery) return activeLevel.wind.direction;
-    return Math.floor(levelTime / activeLevel.wind.changesEvery) % 2 === 0
-      ? activeLevel.wind.direction
-      : -activeLevel.wind.direction;
-  }
-
+  // =========================================================================
+  // 6. HUD, Particles & Audio
+  // =========================================================================
   function updateHud() {
     hudLevel.textContent = `LEVEL ${levelIndex + 1} · ${activeLevel.name}`;
     hudSeeds.textContent = `${carriedSeeds} carried · ${seedsCollected} found`;
@@ -1010,19 +1040,14 @@
   }
 
   function checkSeedCollection(deltaSeconds) {
-    const playerRect = {
-      x: player.x - PLAYER_CONFIG.width / 2,
-      y: player.y,
-      width: PLAYER_CONFIG.width,
-      height: PLAYER_CONFIG.height,
-    };
+    const playerRect = getPlayerRect();
 
     seedItems.forEach((seed) => {
       if (seed.collected) {
         seed.effectTime += deltaSeconds;
         return;
       }
-      const seedY = groundYAt(seed.x) - 43 + Math.sin(levelTime * 3 + seed.phase) * 4;
+      const seedY = getSeedY(seed, elapsedTime);
       const closestX = clamp(seed.x, playerRect.x, playerRect.x + playerRect.width);
       const closestY = clamp(seedY, playerRect.y, playerRect.y + playerRect.height);
       const dx = seed.x - closestX;
@@ -1087,12 +1112,7 @@
 
   function loseLife() {
     lives -= 1;
-    player.velocityX = 0;
-    player.velocityY = 0;
-    player.ridingPlatformId = null;
-    player.x = checkpointX;
-    player.y = groundYAt(player.x) - PLAYER_CONFIG.height;
-    player.onGround = true;
+    resetPlayerState(checkpointX, player.facing);
     positionCamera(player.x);
     playTone(164.81, 0.35, "triangle", 0.18);
     if (lives <= 0) {
@@ -1103,6 +1123,9 @@
     }
   }
 
+  // =========================================================================
+  // 7. Game State & Loop
+  // =========================================================================
   function updateGameState(nextState) {
     gameState = nextState;
     gameShell.dataset.state = nextState.toLowerCase();
@@ -1213,16 +1236,7 @@
     checkpointX = activeLevel.startX;
     feedbackText = "";
     feedbackTime = 0;
-    player.x = activeLevel.startX;
-    player.y = groundYAt(player.x) - PLAYER_CONFIG.height;
-    player.velocityX = 0;
-    player.velocityY = 0;
-    player.facing = 1;
-    player.onGround = true;
-    player.jumpRequested = false;
-    player.plantRequested = false;
-    player.ridingPlatformId = null;
-    player.animationTime = 0;
+    resetPlayerState(activeLevel.startX, 1);
     levelSelect.value = String(levelIndex);
     positionCamera(player.x);
     updateGameState(GAME_STATE.PLAYING);
@@ -1264,7 +1278,9 @@
     window.requestAnimationFrame(frame);
   }
 
-  // Input
+  // =========================================================================
+  // 8. Input & Initialization
+  // =========================================================================
   function bindInput() {
     document.querySelector("#start-button").addEventListener("click", () => {
       startLevel(Number(levelSelect.value));
