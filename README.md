@@ -28,6 +28,9 @@ Open `index.html` in a modern browser. No build step, server, or external depend
 
 ```text
 seed-journey/
+├── assets/
+│   ├── audio/
+│   └── images/
 ├── game.js
 ├── index.html
 ├── README.md
@@ -35,6 +38,33 @@ seed-journey/
 ```
 
 The scenery, characters, collectibles, and effects are drawn on Canvas and animated with `requestAnimationFrame`. Audio is synthesized with the Web Audio API, so the game does not need external media files. The world camera adapts to the viewport while keeping the player within the level boundaries.
+
+## Development Phases
+
+Seed Journey was initially built across 5 baseline commits (`ac14d82` through `5b9ac17`) and is organized into the following 20 logical development phases for structured refinement, testing, and documentation:
+
+| Phase | Title | Focus Area |
+| --- | --- | --- |
+| 1 | Project Initialization and Environment Setup | Repository, `.gitignore`, `assets/`, HTML/CSS/JS entry points |
+| 2 | Game Concept and Nature Theme Design | Nature G0484 seed-planting concept, color palettes, atmosphere |
+| 3 | HTML5 Canvas Game Architecture | Config, state machine, game loop, world camera, module layout |
+| 4 | Player Movement System | Acceleration, jumping, coyote time, jump buffer, animations |
+| 5 | Seed Carrying Mechanics | Seed collection, backpack indicator, carried count tracking |
+| 6 | Seed Pickup and Drop System | Pickup hitbox, planting & dropping interactions, visual cues |
+| 7 | Wind Physics Implementation | Directional gusts, airborne drift, wind streaks, reversal alerts |
+| 8 | Terrain and Ground Collision | Sloped ground snapping, gaps, solid rocks, moving platforms |
+| 9 | Fertile Location Detection | Proximity detection, patch highlights, checkpoint activation |
+| 10 | Level 1 – Basic Gameplay | *Seed Awakening* onboarding flow and goal clarity |
+| 11 | Level 2 – Moving Terrain and Timer | *Windy Meadows* platform routing and elevated collectibles |
+| 12 | Level 3 – Advanced Obstacles | *Rocky Forest* boulders, ravines, and forest bridges |
+| 13 | Level 4 – Wind and Environmental Challenges | *Shifting Valley* vertical terrain shifts and countdown pressure |
+| 14 | Level 5 – Final Challenge and Victory | *Nature's Final Journey* combined hazards and bloom finale |
+| 15 | Collision Detection and Physics Improvements | Platform-push edge cases and gap ledge stability |
+| 16 | Score and Timer HUD | Score calculation, HUD readouts, countdown display |
+| 17 | Sound Effects and Audio Controls | Web Audio synth effects, mute toggle, volume control |
+| 18 | Pause, Restart and Game Over Systems | Pause/resume flow, mobile pause access, restart & retry states |
+| 19 | UI Design and Responsive Optimization | Glassmorphic overlays, touch controls, mobile layout tuning |
+| 20 | Final Testing, Bug Fixing and Documentation | Cross-level validation, console checks, final README polish |
 
 ## Play tips
 
