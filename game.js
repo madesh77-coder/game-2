@@ -15,6 +15,16 @@
     groundY: 514,
   });
 
+  const PLAYER_CONFIG = Object.freeze({
+    width: 30,
+    height: 52,
+    moveSpeed: 260,
+    groundAcceleration: 1650,
+    airAcceleration: 950,
+    gravity: 1550,
+    jumpSpeed: 620,
+  });
+
   // Game state
   const GAME_STATE = Object.freeze({
     MENU: "MENU",
@@ -27,6 +37,7 @@
   // Shared UI and runtime state
   const canvas = document.querySelector(GAME_CONFIG.canvasSelector);
   const context = canvas.getContext("2d");
+  const gameShell = document.querySelector(".game-shell");
   const welcomeCard = document.querySelector("#welcome-card");
   const gameMessage = document.querySelector("#game-message");
   const messageKicker = document.querySelector("#message-kicker");
@@ -34,6 +45,7 @@
   const messageCopy = document.querySelector("#message-copy");
   const controlsHint = document.querySelector("#controls-hint");
   const menuButton = document.querySelector("#menu-button");
+  const touchControlButtons = [...document.querySelectorAll(".touch-control")];
   const reducedMotion = window.matchMedia(GAME_CONFIG.reducedMotionQuery);
   const pressedKeys = new Set();
 
@@ -48,6 +60,16 @@
     zoom: 1,
     viewportWidth: 0,
     worldWidth: WORLD_CONFIG.minimumWidth,
+  };
+  const player = {
+    x: WORLD_CONFIG.minimumWidth / 2,
+    y: WORLD_CONFIG.groundY - PLAYER_CONFIG.height,
+    velocityX: 0,
+    velocityY: 0,
+    facing: 1,
+    onGround: true,
+    jumpRequested: false,
+    animationTime: 0,
   };
 
   // Level and world scenery data
@@ -66,7 +88,11 @@
     camera.zoom = height / WORLD_CONFIG.height;
     camera.viewportWidth = width / camera.zoom;
     camera.worldWidth = Math.max(WORLD_CONFIG.minimumWidth, camera.viewportWidth);
-    positionCamera(camera.worldWidth / 2);
+    player.x = clamp(player.x, PLAYER_CONFIG.width / 2, camera.worldWidth - PLAYER_CONFIG.width / 2);
+    if (player.onGround) {
+      player.y = groundYAt(player.x) - PLAYER_CONFIG.height;
+    }
+    positionCamera(gameState === GAME_STATE.MENU ? camera.worldWidth / 2 : player.x);
     canvas.width = Math.round(width * pixelRatio);
     canvas.height = Math.round(height * pixelRatio);
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
@@ -111,6 +137,52 @@
 
   function groundYAt(x) {
     return WORLD_CONFIG.groundY + Math.sin(x * 0.0022) * 3 + Math.sin(x * 0.006) * 1.2;
+  }
+
+  function approach(value, target, amount) {
+    if (value < target) return Math.min(value + amount, target);
+    return Math.max(value - amount, target);
+  }
+
+  function updatePlayer(deltaSeconds) {
+    const movingLeft = pressedKeys.has("arrowleft") || pressedKeys.has("a") || pressedKeys.has("left");
+    const movingRight = pressedKeys.has("arrowright") || pressedKeys.has("d") || pressedKeys.has("right");
+    const direction = Number(movingRight) - Number(movingLeft);
+    const targetVelocity = direction * PLAYER_CONFIG.moveSpeed;
+    const acceleration = player.onGround
+      ? PLAYER_CONFIG.groundAcceleration
+      : PLAYER_CONFIG.airAcceleration;
+
+    player.velocityX = approach(player.velocityX, targetVelocity, acceleration * deltaSeconds);
+    if (direction !== 0) player.facing = direction;
+
+    if (player.jumpRequested && player.onGround) {
+      player.velocityY = -PLAYER_CONFIG.jumpSpeed;
+      player.onGround = false;
+    }
+    player.jumpRequested = false;
+
+    player.velocityY += PLAYER_CONFIG.gravity * deltaSeconds;
+    player.x += player.velocityX * deltaSeconds;
+    player.x = clamp(
+      player.x,
+      PLAYER_CONFIG.width / 2,
+      camera.worldWidth - PLAYER_CONFIG.width / 2,
+    );
+    player.y += player.velocityY * deltaSeconds;
+
+    const groundY = groundYAt(player.x);
+    if (player.y + PLAYER_CONFIG.height >= groundY && player.velocityY >= 0) {
+      player.y = groundY - PLAYER_CONFIG.height;
+      player.velocityY = 0;
+      player.onGround = true;
+    } else {
+      player.onGround = false;
+    }
+
+    if (player.onGround && Math.abs(player.velocityX) > 5) {
+      player.animationTime += deltaSeconds * (9 + Math.abs(player.velocityX) * 0.02);
+    }
   }
 
   function drawGround() {
@@ -199,6 +271,80 @@
     context.arc(x, y + bob, size * 0.38, 0, Math.PI * 2);
     context.fillStyle = "#e6a94f";
     context.fill();
+  }
+
+  function drawPlayer(time) {
+    if (gameState === GAME_STATE.MENU) return;
+
+    const feetY = player.y + PLAYER_CONFIG.height;
+    const walking = player.onGround && Math.abs(player.velocityX) > 8;
+    const stride = walking ? Math.sin(player.animationTime) * 4 : 0;
+    const bob = walking ? Math.abs(Math.sin(player.animationTime)) * 1.5 : Math.sin(time * 2) * 0.6;
+
+    context.beginPath();
+    context.ellipse(player.x, feetY + 2, 17, 5, 0, 0, Math.PI * 2);
+    context.fillStyle = "rgb(43 75 43 / 24%)";
+    context.fill();
+
+    context.save();
+    context.translate(player.x, feetY + bob);
+    context.scale(player.facing, 1);
+
+    context.strokeStyle = "#5b4938";
+    context.lineWidth = 5;
+    context.lineCap = "round";
+    context.beginPath();
+    context.moveTo(-5, -14);
+    context.lineTo(-6 - stride, -3);
+    context.moveTo(5, -14);
+    context.lineTo(6 + stride, -3);
+    context.stroke();
+    context.fillStyle = "#4a5a3d";
+    context.beginPath();
+    context.ellipse(-7 - stride, -2, 5, 2.5, 0, 0, Math.PI * 2);
+    context.ellipse(7 + stride, -2, 5, 2.5, 0, 0, Math.PI * 2);
+    context.fill();
+
+    context.fillStyle = "#a5794e";
+    context.beginPath();
+    context.roundRect(-15, -38, 9, 20, 4);
+    context.fill();
+    context.fillStyle = "#d1a76c";
+    context.beginPath();
+    context.arc(-10.5, -29, 1.4, 0, Math.PI * 2);
+    context.fill();
+
+    context.fillStyle = "#477a4a";
+    context.beginPath();
+    context.roundRect(-11, -38, 22, 25, 8);
+    context.fill();
+    context.fillStyle = "#719b54";
+    context.fillRect(-2, -34, 4, 3);
+
+    context.strokeStyle = "#e5bd91";
+    context.lineWidth = 4;
+    context.beginPath();
+    context.moveTo(8, -32);
+    context.lineTo(13, -23 + (walking ? stride * 0.4 : 0));
+    context.stroke();
+
+    context.fillStyle = "#e7bb91";
+    context.beginPath();
+    context.arc(0, -46, 9, 0, Math.PI * 2);
+    context.fill();
+    context.fillStyle = "#4a633d";
+    context.beginPath();
+    context.arc(-1, -51, 9, Math.PI, Math.PI * 2);
+    context.lineTo(8, -46);
+    context.quadraticCurveTo(0, -50, -8, -45);
+    context.closePath();
+    context.fill();
+    context.fillStyle = "#344333";
+    context.beginPath();
+    context.arc(4, -46, 1, 0, Math.PI * 2);
+    context.fill();
+
+    context.restore();
   }
 
   function drawFertileArea(x, phase) {
@@ -293,20 +439,30 @@
       drawFlower(x + 28, groundYAt(x + 28) - 5, 3.5, phase);
       drawFlower(x + 62, groundYAt(x + 62) - 4, 2.7, phase + 1.4);
     }
+
+    drawPlayer(time);
   }
 
   function updateGameState(nextState) {
     gameState = nextState;
+    gameShell.dataset.state = nextState.toLowerCase();
+    gameMessage.dataset.state = nextState.toLowerCase();
     welcomeCard.hidden = nextState !== GAME_STATE.MENU;
     gameMessage.hidden = nextState === GAME_STATE.MENU;
     menuButton.hidden = nextState !== GAME_STATE.GAME_OVER && nextState !== GAME_STATE.LEVEL_COMPLETE;
+
+    if (nextState !== GAME_STATE.PLAYING) {
+      pressedKeys.clear();
+      player.jumpRequested = false;
+      touchControlButtons.forEach((button) => button.setAttribute("aria-pressed", "false"));
+    }
 
     const messages = {
       [GAME_STATE.PLAYING]: {
         kicker: "ADVENTURE INITIALIZED",
         title: "A world to grow into.",
-        copy: "Your nature adventure is ready. The journey continues in the next development phase.",
-        hint: "PRESS P OR ESC TO PAUSE",
+        copy: "Move with A/D or the arrow keys. Press Space to jump.",
+        hint: "ARROWS / A D MOVE · SPACE JUMP · P / ESC PAUSE",
       },
       [GAME_STATE.PAUSED]: {
         kicker: "TAKE YOUR TIME",
@@ -339,11 +495,33 @@
     }
   }
 
+  function startGame() {
+    player.x = camera.worldWidth / 2;
+    player.y = groundYAt(player.x) - PLAYER_CONFIG.height;
+    player.velocityX = 0;
+    player.velocityY = 0;
+    player.facing = 1;
+    player.onGround = true;
+    player.jumpRequested = false;
+    player.animationTime = 0;
+    positionCamera(player.x);
+    updateGameState(GAME_STATE.PLAYING);
+  }
+
   function frame(timestamp) {
-    if (lastFrameTime !== 0 && !reducedMotion.matches) {
-      elapsedTime += Math.min(timestamp - lastFrameTime, GAME_CONFIG.maxFrameDelta) / 1000;
+    let deltaSeconds = 0;
+    if (lastFrameTime !== 0) {
+      const deltaMilliseconds = Math.min(timestamp - lastFrameTime, GAME_CONFIG.maxFrameDelta);
+      deltaSeconds = deltaMilliseconds / 1000;
+      if (!reducedMotion.matches) elapsedTime += deltaSeconds;
     }
     lastFrameTime = timestamp;
+
+    if (gameState === GAME_STATE.PLAYING) {
+      updatePlayer(deltaSeconds);
+      positionCamera(player.x);
+    }
+
     drawLandscape(elapsedTime);
     window.requestAnimationFrame(frame);
   }
@@ -351,7 +529,7 @@
   // Input
   function bindInput() {
     document.querySelector("#start-button").addEventListener("click", () => {
-      updateGameState(GAME_STATE.PLAYING);
+      startGame();
     });
 
     menuButton.addEventListener("click", () => {
@@ -362,7 +540,11 @@
       const key = event.key.toLowerCase();
       pressedKeys.add(key);
 
-      if (key === "escape" || key === "p") {
+      if (key === " " && !event.repeat && gameState === GAME_STATE.PLAYING) {
+        player.jumpRequested = true;
+      }
+
+      if (!event.repeat && (key === "escape" || key === "p")) {
         if (gameState === GAME_STATE.PLAYING) {
           updateGameState(GAME_STATE.PAUSED);
         } else if (gameState === GAME_STATE.PAUSED) {
@@ -379,12 +561,51 @@
       pressedKeys.delete(event.key.toLowerCase());
     });
 
-    window.addEventListener("blur", () => pressedKeys.clear());
+    window.addEventListener("blur", () => {
+      pressedKeys.clear();
+      touchControlButtons.forEach((button) => button.setAttribute("aria-pressed", "false"));
+    });
     window.addEventListener("resize", resizeCanvas);
+  }
+
+  function bindTouchControls() {
+    touchControlButtons.forEach((button) => {
+      const action = button.dataset.control;
+      const release = () => {
+        if (action !== "jump") pressedKeys.delete(action);
+        button.setAttribute("aria-pressed", "false");
+      };
+
+      button.addEventListener("pointerdown", (event) => {
+        if (gameState !== GAME_STATE.PLAYING) return;
+        event.preventDefault();
+        if (action === "jump") {
+          player.jumpRequested = true;
+        } else {
+          pressedKeys.add(action);
+        }
+        button.setAttribute("aria-pressed", "true");
+        if (button.setPointerCapture) button.setPointerCapture(event.pointerId);
+      });
+
+      button.addEventListener("pointerup", release);
+      button.addEventListener("pointercancel", release);
+      button.addEventListener("lostpointercapture", release);
+      button.addEventListener("click", (event) => {
+        if (event.detail !== 0 || gameState !== GAME_STATE.PLAYING) return;
+        if (action === "jump") {
+          player.jumpRequested = true;
+        } else {
+          pressedKeys.add(action);
+          window.setTimeout(() => pressedKeys.delete(action), 140);
+        }
+      });
+    });
   }
 
   // Initialization
   bindInput();
+  bindTouchControls();
   resizeCanvas();
   updateGameState(GAME_STATE.MENU);
   window.requestAnimationFrame(frame);

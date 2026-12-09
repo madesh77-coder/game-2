@@ -14,7 +14,7 @@
       <canvas
         class="landscape"
         id="landscape"
-        aria-label="A softly animated landscape with sky, distant hills, trees, grass, and fertile planting patches"
+        aria-label="A softly animated landscape with a player, sky, distant hills, trees, grass, and fertile planting patches"
       ></canvas>
 
       <header class="topbar">
@@ -44,10 +44,18 @@
         <button class="text-button" id="menu-button" type="button" hidden>BACK TO MENU</button>
       </section>
 
+      <div class="touch-controls" role="group" aria-label="Touch movement controls">
+        <div class="touch-control-pair">
+          <button class="touch-control" type="button" data-control="left" aria-label="Move left" aria-pressed="false">←</button>
+          <button class="touch-control" type="button" data-control="right" aria-label="Move right" aria-pressed="false">→</button>
+        </div>
+        <button class="touch-control jump-control" type="button" data-control="jump" aria-label="Jump" aria-pressed="false">↑</button>
+      </div>
+
       <footer class="bottom-bar">
         <span class="location"><span class="location-dot"></span> SOMEWHERE GREEN</span>
         <span class="controls-hint" id="controls-hint">A CALM LITTLE WORLD TO EXPLORE</span>
-        <span class="phase-note">PROJECT PHASE 03 <span aria-hidden="true">·</span> 20</span>
+        <span class="phase-note">PROJECT PHASE 04 <span aria-hidden="true">·</span> 20</span>
       </footer>
     </main>
   </body>

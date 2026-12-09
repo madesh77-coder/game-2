@@ -185,7 +185,8 @@ h1 span {
 
 .start-button:focus-visible,
 .text-button:focus-visible,
-.brand:focus-visible {
+.brand:focus-visible,
+.touch-control:focus-visible {
   outline: 3px solid #d5a74a;
   outline-offset: 4px;
 }
@@ -245,6 +246,20 @@ h1 span {
   display: none;
 }
 
+.game-message[data-state="playing"] {
+  top: clamp(74px, 11vh, 112px);
+  right: clamp(20px, 5vw, 66px);
+  left: auto;
+  width: min(300px, calc(100% - 40px));
+  padding: 20px 24px;
+  transform: none;
+  text-align: left;
+}
+
+.game-message[data-state="playing"] .message-icon {
+  display: none;
+}
+
 .message-icon {
   display: grid;
   width: 42px;
@@ -296,6 +311,53 @@ h1 span {
   display: none;
 }
 
+.touch-controls {
+  position: absolute;
+  z-index: 2;
+  right: 22px;
+  bottom: 58px;
+  left: 22px;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.touch-control-pair {
+  display: flex;
+  gap: 12px;
+}
+
+.touch-control {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 62%);
+  border-radius: 17px;
+  background: rgb(39 79 48 / 82%);
+  box-shadow: 0 5px 16px rgb(34 61 39 / 24%);
+  color: #fffef4;
+  cursor: pointer;
+  font-size: 25px;
+  font-weight: 700;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.touch-control[aria-pressed="true"] {
+  transform: translateY(2px);
+  background: #244c31;
+}
+
+.jump-control {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+}
+
 @keyframes arrive {
   from {
     opacity: 0;
@@ -336,6 +398,19 @@ h1 span {
     top: 47%;
     left: 28px;
     width: calc(100% - 56px);
+  }
+}
+
+@media (max-width: 760px), (pointer: coarse) {
+  .game-shell[data-state="playing"] .touch-controls {
+    display: flex;
+  }
+
+  .game-message[data-state="playing"] {
+    top: 78px;
+    right: 20px;
+    width: min(270px, calc(100% - 40px));
+    padding: 16px 18px;
   }
 }
 
