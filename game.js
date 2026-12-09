@@ -194,6 +194,7 @@
   let musicBeat = 0;
   let audioVolume = 0.14;
   const seedItems = [];
+  const seedDrops = [];
   const plantingSpots = [];
   const platformItems = [];
   const particles = [];
@@ -214,6 +215,7 @@
     jumpBufferTimer: 0,
     coyoteTimer: 0,
     plantRequested: false,
+    dropRequested: false,
     ridingPlatformId: null,
     animationTime: 0,
   };
@@ -264,6 +266,7 @@
     player.jumpBufferTimer = 0;
     player.coyoteTimer = PLAYER_CONFIG.coyoteTime;
     player.plantRequested = false;
+    player.dropRequested = false;
     player.ridingPlatformId = null;
     player.animationTime = 0;
   }
@@ -506,6 +509,7 @@
     }
 
     checkSeedCollection(deltaSeconds);
+    checkSeedDrop();
     checkPlanting();
     checkLevelGoal();
     if (player.y > WORLD_CONFIG.height + 110) loseLife();
@@ -772,6 +776,23 @@
     });
   }
 
+  function drawSeedDrops() {
+    seedDrops.forEach((drop) => {
+      const progress = clamp(drop.elapsed / drop.duration, 0, 1);
+      const x = drop.startX + (drop.targetX - drop.startX) * progress;
+      const arc = Math.sin(progress * Math.PI) * 18;
+      const y = drop.startY + (drop.targetY - drop.startY) * progress - arc;
+      context.save();
+      context.translate(x, y);
+      context.rotate(progress * 2.2);
+      context.fillStyle = "#e4ad4e";
+      context.beginPath();
+      context.ellipse(0, 0, 4.5, 7, -0.4, 0, Math.PI * 2);
+      context.fill();
+      context.restore();
+    });
+  }
+
   function drawPlatforms() {
     platformItems.forEach((platform) => {
       if (!platform.active) return;
@@ -937,6 +958,7 @@
     }
 
     drawSeedItems(time);
+    drawSeedDrops();
     if (gameState !== GAME_STATE.MENU) drawGoal();
     drawWind(time);
     drawPlayer(time);
@@ -977,6 +999,8 @@
     }
 
     hudFeedback.textContent = feedbackText;
+    const nearbySpot = getNearbyUnplantedSpot();
+    plantButton.disabled = !(gameState === GAME_STATE.PLAYING && player.onGround && nearbySpot && carriedSeeds > 0);
   }
 
   function showFeedback(message, duration) {
@@ -1005,6 +1029,14 @@
   }
 
   function updateParticles(deltaSeconds) {
+    for (let index = seedDrops.length - 1; index >= 0; index -= 1) {
+      const drop = seedDrops[index];
+      drop.elapsed += deltaSeconds;
+      if (drop.elapsed >= drop.duration) {
+        if (drop.onComplete) drop.onComplete();
+        seedDrops.splice(index, 1);
+      }
+    }
     for (let index = particles.length - 1; index >= 0; index -= 1) {
       const particle = particles[index];
       particle.life -= deltaSeconds;
@@ -1100,6 +1132,55 @@
     });
   }
 
+  function getNearbyUnplantedSpot() {
+    return plantingSpots.find((item) => !item.planted && Math.abs(item.x - player.x) <= 82) || null;
+  }
+
+  function checkSeedDrop() {
+    if (!player.dropRequested) return;
+    player.dropRequested = false;
+    if (carriedSeeds <= 0) {
+      showFeedback("No seeds carried to drop.", 1.8);
+      return;
+    }
+    if (!player.onGround || !groundSegmentAt(player.x)) {
+      showFeedback("Stand on solid ground to drop a seed.", 1.8);
+      return;
+    }
+
+    const nearbySpot = getNearbyUnplantedSpot();
+    if (nearbySpot) {
+      player.plantRequested = true;
+      return;
+    }
+
+    const candidateX = clamp(player.x + player.facing * 26, 20, camera.worldWidth - 20);
+    const dropX = groundSegmentAt(candidateX) ? candidateX : player.x;
+    carriedSeeds -= 1;
+    seedDrops.push({
+      startX: player.x,
+      startY: player.y + 22,
+      targetX: dropX,
+      targetY: groundYAt(dropX) - 43,
+      elapsed: 0,
+      duration: 0.24,
+      onComplete: () => {
+        seedItems.push({
+          id: `seed-drop-${Date.now()}-${seedItems.length}`,
+          x: dropX,
+          phase: 0,
+          collected: false,
+          effectTime: 0,
+          pickupCooldown: 0.85,
+          dropped: true,
+        });
+      },
+    });
+    playTone(440, 0.14, "sine", 0.12);
+    showFeedback(`Seed placed on the trail · ${carriedSeeds} carried`, 2);
+    updateHud();
+  }
+
   function checkPlanting() {
     if (!player.plantRequested) return;
     player.plantRequested = false;
@@ -1107,7 +1188,7 @@
       showFeedback("Land beside a fertile patch to plant.", 2);
       return;
     }
-    const spot = plantingSpots.find((item) => !item.planted && Math.abs(item.x - player.x) <= 82);
+    const spot = getNearbyUnplantedSpot();
     if (!spot) {
       showFeedback("Stand by a fertile patch to plant.", 2);
       return;
@@ -1121,7 +1202,17 @@
     carriedSeeds -= 1;
     plantedSeeds += 1;
     checkpointX = spot.x;
-    spawnParticles(spot.x, groundYAt(spot.x) - 8, 14, "#9acb69", "leaf");
+    seedDrops.push({
+      startX: player.x,
+      startY: player.y + 22,
+      targetX: spot.x,
+      targetY: groundYAt(spot.x) - 6,
+      elapsed: 0,
+      duration: 0.22,
+      onComplete: () => {
+        spawnParticles(spot.x, groundYAt(spot.x) - 8, 14, "#9acb69", "leaf");
+      },
+    });
     playTone(523.25, 0.28, "triangle", 0.18);
     playTone(783.99, 0.38, "sine", 0.12);
     showFeedback(`A new sprout took root · ${plantedSeeds}/${activeLevel.requiredPlants}`, 2.8);
@@ -1168,6 +1259,7 @@
     gameMessage.dataset.state = nextState.toLowerCase();
     if (nextState === GAME_STATE.MENU) {
       seedItems.length = 0;
+      seedDrops.length = 0;
       plantingSpots.length = 0;
       platformItems.length = 0;
       particles.length = 0;
@@ -1186,7 +1278,9 @@
     if (nextState !== GAME_STATE.PLAYING) {
       pressedKeys.clear();
       player.jumpRequested = false;
+      player.jumpBufferTimer = 0;
       player.plantRequested = false;
+      player.dropRequested = false;
       touchControlButtons.forEach((button) => button.setAttribute("aria-pressed", "false"));
     }
 
@@ -1273,6 +1367,7 @@
       });
     });
     particles.length = 0;
+    seedDrops.length = 0;
     levelTime = 0;
     timeRemaining = activeLevel.timeLimit;
     carriedSeeds = 0;
@@ -1373,6 +1468,9 @@
       }
       if (key === "e" && !event.repeat && gameState === GAME_STATE.PLAYING) {
         player.plantRequested = true;
+      }
+      if (key === "q" && !event.repeat && gameState === GAME_STATE.PLAYING) {
+        player.dropRequested = true;
       }
 
       if (!event.repeat && (key === "escape" || key === "p")) {
