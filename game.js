@@ -25,6 +25,8 @@
     airAcceleration: 950,
     gravity: 1550,
     jumpSpeed: 620,
+    coyoteTime: 0.1,
+    jumpBufferTime: 0.12,
   });
 
   const LEVELS = [
@@ -209,6 +211,8 @@
     facing: 1,
     onGround: true,
     jumpRequested: false,
+    jumpBufferTimer: 0,
+    coyoteTimer: 0,
     plantRequested: false,
     ridingPlatformId: null,
     animationTime: 0,
@@ -257,6 +261,8 @@
     player.facing = facing;
     player.onGround = true;
     player.jumpRequested = false;
+    player.jumpBufferTimer = 0;
+    player.coyoteTimer = PLAYER_CONFIG.coyoteTime;
     player.plantRequested = false;
     player.ridingPlatformId = null;
     player.animationTime = 0;
@@ -421,12 +427,28 @@
       player.velocityX = clamp(player.velocityX, -PLAYER_CONFIG.moveSpeed, PLAYER_CONFIG.moveSpeed);
     }
 
-    if (player.jumpRequested && player.onGround) {
+    if (player.onGround) {
+      player.coyoteTimer = PLAYER_CONFIG.coyoteTime;
+    } else {
+      player.coyoteTimer = Math.max(0, player.coyoteTimer - deltaSeconds);
+    }
+
+    if (player.jumpRequested) {
+      player.jumpBufferTimer = PLAYER_CONFIG.jumpBufferTime;
+      player.jumpRequested = false;
+    } else {
+      player.jumpBufferTimer = Math.max(0, player.jumpBufferTimer - deltaSeconds);
+    }
+
+    if (player.jumpBufferTimer > 0 && player.coyoteTimer > 0) {
       player.velocityY = -PLAYER_CONFIG.jumpSpeed;
       player.onGround = false;
+      player.coyoteTimer = 0;
+      player.jumpBufferTimer = 0;
       player.ridingPlatformId = null;
+      spawnParticles(player.x, player.y + PLAYER_CONFIG.height, 5, "#dce8bf", "spark");
+      playTone(415, 0.1, "sine", 0.08);
     }
-    player.jumpRequested = false;
 
     player.velocityY += PLAYER_CONFIG.gravity * deltaSeconds;
     const previousX = player.x;
@@ -604,8 +626,13 @@
 
     const feetY = player.y + PLAYER_CONFIG.height;
     const walking = player.onGround && Math.abs(player.velocityX) > 8;
-    const stride = walking ? Math.sin(player.animationTime) * 4 : 0;
-    const bob = walking ? Math.abs(Math.sin(player.animationTime)) * 1.5 : Math.sin(time * 2) * 0.6;
+    const airborne = !player.onGround;
+    const stride = walking
+      ? Math.sin(player.animationTime) * 4
+      : airborne
+        ? clamp(player.velocityY * 0.008, -3.5, 3.5)
+        : 0;
+    const bob = walking ? Math.abs(Math.sin(player.animationTime)) * 1.5 : airborne ? 0 : Math.sin(time * 2) * 0.6;
 
     context.beginPath();
     context.ellipse(player.x, feetY + 2, 17, 5, 0, 0, Math.PI * 2);
@@ -657,7 +684,8 @@
     context.lineWidth = 4;
     context.beginPath();
     context.moveTo(8, -32);
-    context.lineTo(13, -23 + (walking ? stride * 0.4 : 0));
+    const armOffset = airborne ? clamp(player.velocityY * 0.015, -7, 4) : (walking ? stride * 0.4 : 0);
+    context.lineTo(13, -23 + armOffset);
     context.stroke();
 
     context.fillStyle = "#e7bb91";
@@ -1322,7 +1350,7 @@
       const movementKey = ["arrowleft", "arrowright", "a", "d"].includes(key);
       if (gameState === GAME_STATE.PLAYING && movementKey) pressedKeys.add(key);
 
-      if (key === " " && !event.repeat && gameState === GAME_STATE.PLAYING) {
+      if ((key === " " || key === "arrowup" || key === "w") && !event.repeat && gameState === GAME_STATE.PLAYING) {
         player.jumpRequested = true;
       }
       if (key === "e" && !event.repeat && gameState === GAME_STATE.PLAYING) {
